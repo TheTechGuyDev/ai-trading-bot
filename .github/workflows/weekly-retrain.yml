@@ -34,3 +34,11 @@ jobs:
           git add models reports
           git diff --cached --quiet || git commit -m "retrain: $(date -u +%Y-%m-%d)"
           for i in 1 2 3 4; do git pull --rebase -q && git push -q && break || sleep $((i*5)); done
+      - name: Alert on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python -c "from bot import notify; import os; notify.send('⚠️ <b>Weekly AI retrain failed</b>\nSee ' + os.environ['RUN_URL'])"

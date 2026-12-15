@@ -32,6 +32,10 @@ Settings were chosen using 2023–2024 only. 2025–2026 is the out-of-sample te
 | Backtest | `bot/backtest.py` | Replays history candle by candle and reports return, drawdown, Sharpe, win rate and profit factor against buy-and-hold. |
 | Paper trading | `bot/paper.py` | Runs hourly on GitHub Actions (acts when a 4-hour candle closes), catches up on any missed candles, and saves its state to `state/` and its reports to `reports/`. |
 
+## Telegram alerts
+
+The bot sends a Telegram message whenever a paper account opens or closes a trade, if its kill switch triggers, or if a run fails. It needs two repository secrets (Settings → Secrets and variables → Actions): `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Without them, alerts are skipped and trading carries on. To test: Actions → Paper trade (hourly) → Run workflow → tick "Only send a Telegram test message".
+
 ## Commands
 
 ```bash

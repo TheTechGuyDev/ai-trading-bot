@@ -22,6 +22,7 @@ import pandas as pd
 from .backtest import FEATURES, frame_rows, load_cfg, prepare
 from .data import drop_unclosed, fetch_candles
 from .engine import Engine, new_state
+from . import notify
 from .ml import load_filter
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -97,6 +98,7 @@ def step_account(name: str, use_ml: bool, cfg: dict, frames: dict, reset: bool) 
     ml = load_filter() if use_ml else None
     if use_ml and ml is None:
         raise SystemExit("AI filter enabled but models/filter.txt is missing: run python -m bot.ml train")
+    before = json.loads(json.dumps(state))
     eng = Engine(cfg, state=state, ml_filter=ml)
 
     last = state.get("last_processed")
@@ -113,10 +115,14 @@ def step_account(name: str, use_ml: bool, cfg: dict, frames: dict, reset: bool) 
 
     STATE.parent.mkdir(exist_ok=True)
     STATE.write_text(json.dumps(eng.s, indent=1))
+    alerts = notify.trade_events(name, before, eng.s, eng.equity())
+    for msg in alerts:
+        notify.send(msg)
     title = "AI filter ON" if use_ml else "no AI filter (baseline)"
     write_reports(eng.s, ROOT / "reports" / name, title)
     return (f"[{name}] processed {n} new candle(s); equity {eng.equity():.4f}; "
-            f"open {list(eng.s['positions'])}; pending {eng.s['pending']}")
+            f"open {list(eng.s['positions'])}; pending {eng.s['pending']}; "
+            f"alerts {len(alerts)}{'' if notify.enabled() else ' (telegram not set up)'}")
 
 
 def main(argv: list[str]):
