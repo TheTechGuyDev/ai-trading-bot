@@ -1,0 +1,27 @@
+{
+  "symbols": [
+    "BTC-USD",
+    "ETH-USD",
+    "SOL-USD"
+  ],
+  "bar_hours": 4,
+  "strategies": [
+    "trend",
+    "breakout"
+  ],
+  "starting_cash": 20.0,
+  "fee_rate": 0.001,
+  "slippage": 0.0005,
+  "min_notional": 5.0,
+  "risk": {
+    "risk_per_trade": 0.01,
+    "max_position_fraction": 0.33,
+    "max_open_positions": 3,
+    "daily_loss_limit": 0.03,
+    "max_drawdown_kill": 0.2
+  },
+  "ml_filter": {
+    "enabled": true,
+    "threshold": 0.5
+  }
+}

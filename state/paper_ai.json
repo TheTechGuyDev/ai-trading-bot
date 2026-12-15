@@ -1,0 +1,37 @@
+{
+ "cash": 20.0,
+ "starting_cash": 20.0,
+ "positions": {},
+ "pending": {},
+ "peak_equity": 20.0,
+ "day": "2026-12-14",
+ "day_start_equity": 20.0,
+ "halted": false,
+ "halt_reason": null,
+ "last_price": {
+  "BTC-USD": 45702.56,
+  "ETH-USD": 1383.44,
+  "SOL-USD": 55.83
+ },
+ "last_bar_time": {
+  "BTC-USD": "2026-12-14T20:00:00Z",
+  "ETH-USD": "2026-12-14T20:00:00Z",
+  "SOL-USD": "2026-12-14T20:00:00Z"
+ },
+ "trades": [],
+ "equity_log": [
+  [
+   "2026-12-14T20:00:00Z",
+   20.0
+  ]
+ ],
+ "skipped": {
+  "min_notional": 0,
+  "daily_limit": 0,
+  "max_positions": 0,
+  "ml_filter": 0,
+  "halted": 0
+ },
+ "started_at": "2026-12-15T00:23:43Z",
+ "last_processed": "2026-12-14T20:00:00Z"
+}
