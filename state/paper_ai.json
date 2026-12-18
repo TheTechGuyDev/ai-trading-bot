@@ -9,14 +9,14 @@
  "halted": false,
  "halt_reason": null,
  "last_price": {
-  "BTC-USD": 45317.86,
-  "ETH-USD": 1495.47,
-  "SOL-USD": 56.25
+  "BTC-USD": 45737.5,
+  "ETH-USD": 1498.65,
+  "SOL-USD": 57.61
  },
  "last_bar_time": {
-  "BTC-USD": "2026-12-18T12:00:00Z",
-  "ETH-USD": "2026-12-18T12:00:00Z",
-  "SOL-USD": "2026-12-18T12:00:00Z"
+  "BTC-USD": "2026-12-18T16:00:00Z",
+  "ETH-USD": "2026-12-18T16:00:00Z",
+  "SOL-USD": "2026-12-18T16:00:00Z"
  },
  "trades": [],
  "equity_log": [
@@ -111,6 +111,10 @@
   [
    "2026-12-18T12:00:00Z",
    20.0
+  ],
+  [
+   "2026-12-18T16:00:00Z",
+   20.0
   ]
  ],
  "skipped": {
@@ -121,5 +125,5 @@
   "halted": 0
  },
  "started_at": "2026-12-15T00:23:43Z",
- "last_processed": "2026-12-18T12:00:00Z"
+ "last_processed": "2026-12-18T16:00:00Z"
 }
