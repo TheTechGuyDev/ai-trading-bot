@@ -1,6 +1,6 @@
 # Paper trading status: no AI filter (baseline)
 
-_Updated 2026-12-20 13:11 UTC. Fake money only._
+_Updated 2026-12-20 18:16 UTC. Fake money only._
 
 | | |
 |---|---|
@@ -10,7 +10,7 @@ _Updated 2026-12-20 13:11 UTC. Fake money only._
 | Max drawdown | 0.00% |
 | Closed trades | 0 (wins: 0) |
 | Kill switch | off |
-| Last candle processed | 2026-12-20T08:00:00Z |
+| Last candle processed | 2026-12-20T12:00:00Z |
 
 ## Open positions
 
