@@ -34,7 +34,7 @@ Settings were chosen using 2023–2024 only. 2025–2026 is the out-of-sample te
 
 ## Telegram alerts
 
-The bot sends a Telegram message whenever a paper account opens or closes a trade, if its kill switch triggers, or if a run fails. It needs two repository secrets (Settings → Secrets and variables → Actions): `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Without them, alerts are skipped and trading carries on. To test: Actions → Paper trade (hourly) → Run workflow → tick "Only send a Telegram test message".
+The bot sends a Telegram message whenever a paper account opens or closes a trade, if its kill switch triggers, or if a run fails. It needs two repository secrets (Settings → Secrets and variables → Actions): `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Without them, alerts are skipped and trading carries on. To test: Actions → Paper trade (every 15 min) → Run workflow → tick "Only send a Telegram test message".
 
 ## Commands
 

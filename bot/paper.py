@@ -113,6 +113,8 @@ def step_account(name: str, use_ml: bool, cfg: dict, frames: dict, reset: bool) 
         eng.s["last_processed"] = t
         n += 1
 
+    if n == 0 and not reset and STATE.exists():
+        return f"[{name}] no new candle closed yet; nothing to save"
     STATE.parent.mkdir(exist_ok=True)
     STATE.write_text(json.dumps(eng.s, indent=1))
     alerts = notify.trade_events(name, before, eng.s, eng.equity())
