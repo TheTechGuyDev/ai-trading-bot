@@ -1,14 +1,19 @@
-name: FX backtest (download prices + run contract backtest)
+name: FX backtest (chunked download + contract backtest)
 
-# Runs on GitHub's servers, which reach the Dukascopy price feed directly.
-# Price files are kept in the Actions cache (not in git); only reports are committed.
+# 7 pairs x 3 yearly chunks download in parallel on GitHub's servers (direct access to the
+# Dukascopy feed). Each chunk keeps its progress in the Actions cache even if it stops early,
+# and fails loudly if any day is missing: the backtest never runs on truncated history.
 on:
   workflow_dispatch:
     inputs:
       args:
-        description: "Extra arguments for python -m fx.backtest (e.g. --symbols EURUSD,GBPUSD)"
+        description: "Extra arguments for python -m fx.backtest"
         required: false
         default: ""
+      parity:
+        description: "Also run the parity proof (GBPJPY+USDJPY, busiest 60-day window)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -18,9 +23,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  backtest:
+  download:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 21
+      matrix:
+        symbol: [EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, EURGBP, GBPJPY]
+        chunk:
+          - {start: "2023-12-01", end: "2024-12-01"}
+          - {start: "2024-12-01", end: "2025-12-01"}
+          - {start: "2025-12-01", end: "2026-12-19"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install pandas numpy requests pyarrow
+      - name: Restore chunk cache
+        uses: actions/cache/restore@v4
+        with:
+          path: fx/data_cache
+          key: fxm1-${{ matrix.symbol }}-${{ matrix.chunk.start }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: fxm1-${{ matrix.symbol }}-${{ matrix.chunk.start }}-
+      - name: Download (stops at 320 min, keeps progress)
+        id: dl
+        env:
+          FX_DL_PAUSE: "0.2"
+        run: python -m fx.data ${{ matrix.symbol }} ${{ matrix.chunk.start }} ${{ matrix.chunk.end }} 320
+      - name: Save chunk cache (always, so a re-run resumes)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: fx/data_cache
+          key: fxm1-${{ matrix.symbol }}-${{ matrix.chunk.start }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m1-${{ matrix.symbol }}-${{ matrix.chunk.start }}
+          path: fx/data_cache
+          retention-days: 3
+
+  backtest:
+    needs: download
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,25 +76,28 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Restore price cache
-        uses: actions/cache@v4
+      - uses: actions/download-artifact@v4
         with:
+          pattern: m1-*
           path: fx/data_cache
-          key: fx-m1-${{ github.run_id }}
-          restore-keys: fx-m1-
-      - name: Download 1-minute bid/ask prices
-        env:
-          FX_DL_PAUSE: "0.3"
+          merge-multiple: true
+      - name: Verify history is complete
         run: |
           python - <<'PY'
-          import json, subprocess, sys
-          c = json.load(open("fx/config.json"))
-          syms = ",".join(c["symbols"]); bt = c["backtest"]
-          sys.exit(subprocess.call([sys.executable, "-m", "fx.data", syms, bt["start"], bt["end"]]))
+          import json, sys
+          from fx.data import missing_days
+          c = json.load(open("fx/config.json")); bt = c["backtest"]
+          left = {s: missing_days(s, bt["start"], bt["end"]) for s in c["symbols"]}
+          print("missing days:", left)
+          sys.exit(1 if any(left.values()) else 0)
           PY
-      - name: Run backtest
-        run: python -m fx.backtest ${{ inputs.args }} | tail -150
+      - name: Gate backtest (un-tuned)
+        run: python -m fx.backtest ${{ inputs.args }} | tail -200
+      - name: Parity proof (GBPJPY + USDJPY)
+        if: ${{ inputs.parity }}
+        run: python -m fx.live --parity-auto GBPJPY,USDJPY 60 | tail -80
       - name: Commit reports
+        if: always()
         run: |
           git config user.name "trading-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

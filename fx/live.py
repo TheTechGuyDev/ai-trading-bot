@@ -177,16 +177,49 @@ def parity(symbols, start, end, deposit=500.0):
         rn.on_minute(int(t), feed.windows(int(t)))
         if k % 5000 == 0:
             print(f"  live replay {k}/{len(times)}", flush=True)
-    cols = ["symbol", "layer", "side", "open_time", "close_time", "entry", "lots0", "exit_reason", "pnl"]
+    events = {k: sum(e.get("action") == k for e in bt.log) for k in ("daily_loss_cap", "target_lock", "flatten")}
+    events["recovery_entries"] = sum(c.get("slot") == "recovery" for c in bt.closed)
+    norm = lambda log: pd.DataFrame(log).astype(str).reset_index(drop=True)
+    logs_same = norm(bt.log).equals(norm(rn.eng.log))
+    cols = ["symbol", "layer", "side", "slot", "mult", "open_time", "close_time", "entry", "lots0", "exit_reason", "pnl"]
     a = pd.DataFrame(bt.closed)[cols] if bt.closed else pd.DataFrame(columns=cols)
     b = pd.DataFrame(rn.eng.closed)[cols] if rn.eng.closed else pd.DataFrame(columns=cols)
     a["entry"], b["entry"] = a.entry.round(6), b.entry.round(6)
     same = a.reset_index(drop=True).equals(b.reset_index(drop=True))
     print("\nBACKTEST trades:\n", a.to_string(index=False))
     print("\nLIVE-RUNNER trades:\n", b.to_string(index=False))
-    print(f"\nIDENTICAL: {same}  (backtest {len(a)} trades, live runner {len(b)} trades, "
-          f"{len(bt.log)} vs {len(rn.eng.log)} decision lines)")
-    return same
+    print(f"\nIDENTICAL TRADES: {same}  ({len(a)} vs {len(b)} trades)")
+    print(f"IDENTICAL DECISION LOG: {logs_same}  ({len(bt.log)} vs {len(rn.eng.log)} lines)")
+    print(f"Exercised in window: {events}")
+    out = ROOT / "reports"; out.mkdir(exist_ok=True)
+    (out / "parity.json").write_text(json.dumps({"symbols": symbols, "window": [str(t0), str(t1)], "trades": len(a),
+        "identical_trades": bool(same), "identical_decision_log": bool(logs_same), "exercised": events}, indent=1))
+    return same and logs_same
+
+
+def parity_auto(symbols, days: int):
+    """Pick the busiest window (most trades; ties -> most recovery entries / breaker trips) and prove parity on it."""
+    cfg = load_cfg()
+    full = {s: cached_m1(s, "2000-01-01", "2100-01-01") for s in symbols}
+    eng = backtest_run(cfg, full, 500.0, cal=backtest_calendar(cfg, full))
+    tr = pd.DataFrame(eng.closed)
+    if not len(tr):
+        print("no trades at all: parity cannot be exercised"); return False
+    tr["t"] = pd.to_datetime(tr.open_time)
+    best, best_score = None, (-1, -1)
+    start = max(d.index[0] for d in full.values()) + WINDOW
+    end = min(d.index[-1] for d in full.values())
+    t = start
+    while t + pd.Timedelta(days=days) <= end:
+        w = tr[(tr.t >= t + WINDOW) & (tr.t < t + pd.Timedelta(days=days))]
+        sc = (len(w), int((w.slot == "recovery").sum()))
+        if sc > best_score:
+            best, best_score = t, sc
+        t += pd.Timedelta(days=7)
+    print(f"busiest {days}-day window starts {best.date()}: {best_score[0]} trades, {best_score[1]} recovery entries")
+    if best_score[0] < 15:
+        print("WARNING: fewer than 15 trades in the busiest window")
+    return parity(symbols, str(best.date()), str((best + pd.Timedelta(days=days)).date()))
 
 
 def live_mt5():
@@ -216,7 +249,10 @@ def live_mt5():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if "--parity" in a:
+    if "--parity-auto" in a:
+        i = a.index("--parity-auto")
+        sys.exit(0 if parity_auto(a[i + 1].split(","), int(a[i + 2])) else 1)
+    elif "--parity" in a:
         i = a.index("--parity")
         ok = parity(a[i + 1].split(","), a[i + 2], a[i + 3])
         sys.exit(0 if ok else 1)

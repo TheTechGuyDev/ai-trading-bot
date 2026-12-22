@@ -114,11 +114,17 @@ def missing_days(symbol: str, start: str, end: str) -> int:
 if __name__ == "__main__":
     import sys
     syms, start, end = sys.argv[1].split(","), sys.argv[2], sys.argv[3]
-    for rnd in range(20):                     # keep passing until every day is cached
+    deadline = time.time() + float(sys.argv[4]) * 60 if len(sys.argv) > 4 else None
+    for rnd in range(30):                     # keep passing until every day is cached
         left = {s: missing_days(s, start, end) for s in syms}
         print(f"pass {rnd}: missing {left}", flush=True)
-        if not any(left.values()):
+        if not any(left.values()) or (deadline and time.time() > deadline):
             break
         for sym in syms:
             if left[sym]:
                 load_m1(sym, start, end)
+    left = {s: missing_days(s, start, end) for s in syms}
+    if any(left.values()):
+        print(f"INCOMPLETE: missing days {left}. Re-run the workflow: cached days are kept.", flush=True)
+        sys.exit(2)
+    print("COMPLETE", flush=True)

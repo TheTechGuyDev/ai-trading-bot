@@ -194,9 +194,12 @@ class Engine:
         eq = self.mtm(t - 60_000_000_000)
         r0 = base_risk(eq, self.deposit, m.atr15_ratio[i], cfg)
         risk = r0 * mult
-        if step is None:      # daily cap governs primary/reserve entries only; recovery answers to the weekly floor
+        if step is None:      # daily cap governs primary/reserve entries only
             day_left = d.start * cfg["breakers"]["daily_loss"] + min(0.0, eq - d.start)
             risk = min(risk, max(day_left, 0) / eq)
+        else:                 # recovery answers only to the 8% weekly floor: its stop can never take the week past it
+            floor_left = eq - w.start * (1 - cfg["recovery"]["weekly_loss_floor"])
+            risk = min(risk, max(floor_left, 0) / eq)
         if risk < cfg["sizing"]["min_risk"]:
             reasons.append("risk_budget_exhausted")
         conv = self.conv(c["symbol"], t - 60_000_000_000)

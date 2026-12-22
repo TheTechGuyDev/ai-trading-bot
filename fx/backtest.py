@@ -143,7 +143,7 @@ def run(cfg: dict, data: dict[str, pd.DataFrame], deposit: float, start=None, en
 def metrics(eng: Engine, deposit: float) -> dict:
     tr = pd.DataFrame(eng.closed)
     wk = pd.DataFrame(eng.weeks)
-    wk = wk[wk.executions > 0] if len(wk) else wk   # weeks with no market data are not weeks
+    wk = wk[(wk.executions > 0) | (wk["return_%"] != 0)] if len(wk) else wk   # weeks with entries or open-trade P&L
     curve = pd.Series([e for _, e in eng.curve] + [eng.balance])
     peak = np.maximum.accumulate(np.r_[deposit, curve.to_numpy()])
     mdd = float(((np.r_[deposit, curve.to_numpy()]) / peak - 1).min())
@@ -170,6 +170,8 @@ def metrics(eng: Engine, deposit: float) -> dict:
                     "avg_trades_per_week": round(wk.executions.mean(), 2), "longest_red_week_streak": best_red,
                     "worst_week_%": round(r.min(), 2), "best_week_%": round(r.max(), 2), "median_week_%": round(r.median(), 2),
                     "weeks_hitting_25%": int((r >= 25).sum()),
+                    "weeks_at_25%_or_better_%": round(100 * (r >= 25).mean(), 1),
+                    "weeks_25%_primaries_only_no_recovery_%": round(100 * ((r >= 25) & (wk.recovery_steps_used == 0)).mean(), 1),
                     "week_return_deciles_%": [round(x, 2) for x in np.percentile(r, [0, 10, 25, 50, 75, 90, 100])]})
     out["by_symbol"] = {s: block(g) for s, g in tr.groupby("symbol")} if len(tr) else {}
     out["by_layer"] = {s: block(g) for s, g in tr.groupby("layer")} if len(tr) else {}
@@ -177,7 +179,7 @@ def metrics(eng: Engine, deposit: float) -> dict:
 
 
 def gate(m: dict) -> dict:
-    g = {"green_weeks>=85%": m.get("green_weeks_%", 0) >= 85, "profit_factor>=2.0": m.get("profit_factor", 0) >= 2.0,
+    g = {"weeks_at_+25%>=30%": m.get("weeks_at_25%_or_better_%", 0) >= 30,"green_weeks>=85%": m.get("green_weeks_%", 0) >= 85, "profit_factor>=2.0": m.get("profit_factor", 0) >= 2.0,
          "max_drawdown<=12%": m["max_drawdown_%"] >= -12, "win_rate>=55%": m.get("win_rate_%", 0) >= 55,
          "trades_per_week_2-3": 2 <= m.get("avg_trades_per_week", 0) <= 3, "no_week_below_-8%": m.get("worst_week_%", -100) >= -8}
     g["PASS"] = all(g.values())
@@ -204,16 +206,51 @@ def main(argv):
         m = metrics(eng, bt["capitals"][0])
         report[name] = {"metrics": m, "gate": gate(m)}
         if name == "full":
+            from .funnel import funnel
+            fn = funnel(eng, cfg)
+            fn.to_csv(OUT / "funnel.csv", index=False)
+            report["funnel"] = fn.to_dict(orient="records")
             pd.DataFrame(eng.closed).to_csv(OUT / "trades.csv", index=False)
             pd.DataFrame(eng.weeks).to_csv(OUT / "weekly.csv", index=False)
             pd.DataFrame(eng.log).to_csv(OUT / "decisions.csv", index=False)
     inv = {}
     for cap in bt["capitals"]:
         m = metrics(run(cfg, data, cap, first, last), cap)
-        inv[cap] = {k: m.get(k) for k in ("total_return_%", "max_drawdown_%", "trades", "win_rate_%", "green_weeks_%")}
+        inv[cap] = {k: m.get(k) for k in ("worst_week_%", "max_drawdown_%", "total_return_%", "trades", "win_rate_%",
+                                          "green_weeks_%", "weeks_at_25%_or_better_%")}
     report["capital_invariance"] = inv
+    report["gate_addition_no_week_below_-8%_at_all_capitals"] = all((v.get("worst_week_%") or -100) >= -8 for v in inv.values())
+    ex, sz = cfg["exits"], cfg["sizing"]
+    w_full = ex["tp1_close"] * ex["tp1_r"] + (1 - ex["tp1_close"]) * ex["tp2_r"]
+    report["payoff_check"] = {"full_winner_R_runner_at_TP2": round(w_full, 2),
+                              "three_full_winners_at_base_risk_%": round(100 * ((1 + sz["base_risk"] * w_full) ** 3 - 1), 2),
+                              "meets_25%": (1 + sz["base_risk"] * w_full) ** 3 - 1 >= 0.25}
     (OUT / "backtest.json").write_text(json.dumps(report, indent=1, default=str))
-    print(json.dumps(report, indent=1, default=str))
+    (OUT / "SUMMARY.md").write_text(summary(report))
+    print(summary(report))
+
+
+def summary(r: dict) -> str:
+    L = [f"# FX gate report (un-tuned)", "", f"Period {r['period'][0]} → {r['period'][1]}, split {r['split_at']}.",
+         f"Calendar: {r['calendar']}", f"Gold: {r['gold']}", ""]
+    for name in ("full", "in_sample_70", "out_of_sample_30"):
+        m, g = r[name]["metrics"], r[name]["gate"]
+        L += [f"## {name}", "",
+              f"- **Worst week: {m.get('worst_week_%')}%**  ·  **Max drawdown: {m['max_drawdown_%']}%**",
+              f"- Weeks at +25% or better: {m.get('weeks_at_25%_or_better_%')}% (primaries only, no recovery: {m.get('weeks_25%_primaries_only_no_recovery_%')}%)",
+              f"- Green weeks {m.get('green_weeks_%')}% · win rate {m.get('win_rate_%')}% · profit factor {m.get('profit_factor')} · avg R {m.get('avg_R')}",
+              f"- Trades {m.get('trades')} · weeks traded {m.get('weeks_traded')} · trades/week {m.get('avg_trades_per_week')} · total return {m['total_return_%']}%",
+              f"- Gate: " + ", ".join(f"{k} {'PASS' if v else 'FAIL'}" for k, v in g.items()), ""]
+    L += ["## Capital invariance", "", "| Start | Worst week | Max DD | Return | Trades | Win rate | Green weeks | +25% weeks |", "|---|---|---|---|---|---|---|---|"]
+    for cap, v in r["capital_invariance"].items():
+        L.append(f"| ${cap} | {v['worst_week_%']}% | {v['max_drawdown_%']}% | {v['total_return_%']}% | {v['trades']} | {v['win_rate_%']}% | {v['green_weeks_%']}% | {v['weeks_at_25%_or_better_%']}% |")
+    L += ["", f"No week below -8% at every capital: {r['gate_addition_no_week_below_-8%_at_all_capitals']}",
+          f"Payoff check: {r['payoff_check']}", "", "## Funnel (full period)", "",
+          "| Pair | Detected (A/B) | ≥ floor | Armed | Filled | Aborted | Top discard reasons |", "|---|---|---|---|---|---|---|"]
+    for f in r["funnel"]:
+        top = ", ".join(f"{k} {v}" for k, v in list(f["discard_reasons"].items())[:4])
+        L.append(f"| {f['pair']} | {f['setups_detected']} ({f['  layer_A']}/{f['  layer_B']}) | {f['passing_score_floor']} | {f['armed']} | {f['entries_filled']} | {f['aborted_before_fill']} | {top} |")
+    return "\n".join(L) + "\n"
 
 
 if __name__ == "__main__":
