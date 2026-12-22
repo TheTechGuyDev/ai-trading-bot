@@ -1,0 +1,604 @@
+{
+ "symbols": [
+  "EURUSD",
+  "GBPUSD",
+  "USDJPY",
+  "AUDUSD",
+  "USDCAD",
+  "EURGBP",
+  "GBPJPY"
+ ],
+ "period": [
+  "2023-12-04 00:00:00+00:00",
+  "2026-12-18 21:59:00+00:00"
+ ],
+ "split_at": "2026-01-19 15:23:17.999999992+00:00",
+ "calendar": "SUBSTITUTE: high-impact USD releases detected from EURUSD price spikes at scheduled minutes (08:30 and 14:00 New York). Backtest only.",
+ "gold": "excluded: XAU is not part of the FX contract or gate (PAXG token != XAUUSD spot)",
+ "in_sample_70": {
+  "metrics": {
+   "deposit": 500,
+   "final_equity": 328.54,
+   "total_return_%": -34.29,
+   "max_drawdown_%": -42.2,
+   "trades": 160,
+   "win_rate_%": 30.6,
+   "profit_factor": 0.78,
+   "avg_R": -0.09,
+   "longest_losing_streak": 9,
+   "net_pnl": -174.64,
+   "weeks_traded": 78,
+   "green_weeks_%": 35.9,
+   "avg_trades_per_week": 2.06,
+   "longest_red_week_streak": 5,
+   "worst_week_%": -10.63,
+   "best_week_%": 14.38,
+   "median_week_%": -1.77,
+   "weeks_hitting_25%": 0,
+   "weeks_at_25%_or_better_%": 0.0,
+   "weeks_25%_primaries_only_no_recovery_%": 0.0,
+   "week_return_deciles_%": [
+    -10.63,
+    -5.17,
+    -3.55,
+    -1.77,
+    1.57,
+    6.75,
+    14.38
+   ],
+   "by_symbol": {
+    "AUDUSD": {
+     "trades": 35,
+     "win_rate_%": 28.6,
+     "profit_factor": 0.52,
+     "avg_R": -0.33,
+     "longest_losing_streak": 10,
+     "net_pnl": -80.42
+    },
+    "EURGBP": {
+     "trades": 1,
+     "win_rate_%": 0.0,
+     "profit_factor": 0.0,
+     "avg_R": -1.05,
+     "longest_losing_streak": 1,
+     "net_pnl": -4.44
+    },
+    "EURUSD": {
+     "trades": 32,
+     "win_rate_%": 37.5,
+     "profit_factor": 1.38,
+     "avg_R": 0.5,
+     "longest_losing_streak": 6,
+     "net_pnl": 51.44
+    },
+    "GBPJPY": {
+     "trades": 5,
+     "win_rate_%": 20.0,
+     "profit_factor": 0.69,
+     "avg_R": -0.46,
+     "longest_losing_streak": 4,
+     "net_pnl": -7.48
+    },
+    "GBPUSD": {
+     "trades": 49,
+     "win_rate_%": 26.5,
+     "profit_factor": 0.52,
+     "avg_R": -0.24,
+     "longest_losing_streak": 10,
+     "net_pnl": -137.4
+    },
+    "USDCAD": {
+     "trades": 19,
+     "win_rate_%": 31.6,
+     "profit_factor": 0.91,
+     "avg_R": -0.05,
+     "longest_losing_streak": 8,
+     "net_pnl": -7.97
+    },
+    "USDJPY": {
+     "trades": 19,
+     "win_rate_%": 36.8,
+     "profit_factor": 1.16,
+     "avg_R": -0.15,
+     "longest_losing_streak": 3,
+     "net_pnl": 11.64
+    }
+   },
+   "by_layer": {
+    "A": {
+     "trades": 35,
+     "win_rate_%": 25.7,
+     "profit_factor": 0.82,
+     "avg_R": -0.08,
+     "longest_losing_streak": 10,
+     "net_pnl": -35.37
+    },
+    "B": {
+     "trades": 125,
+     "win_rate_%": 32.0,
+     "profit_factor": 0.76,
+     "avg_R": -0.1,
+     "longest_losing_streak": 9,
+     "net_pnl": -139.26
+    }
+   }
+  },
+  "gate": {
+   "weeks_at_+25%>=30%": "False",
+   "green_weeks>=85%": "False",
+   "profit_factor>=2.0": "False",
+   "max_drawdown<=12%": false,
+   "win_rate>=55%": false,
+   "trades_per_week_2-3": "True",
+   "no_week_below_-8%": "False",
+   "PASS": false
+  }
+ },
+ "out_of_sample_30": {
+  "metrics": {
+   "deposit": 500,
+   "final_equity": 442.75,
+   "total_return_%": -11.45,
+   "max_drawdown_%": -22.19,
+   "trades": 33,
+   "win_rate_%": 36.4,
+   "profit_factor": 0.68,
+   "avg_R": -0.19,
+   "longest_losing_streak": 12,
+   "net_pnl": -57.25,
+   "weeks_traded": 25,
+   "green_weeks_%": 32.0,
+   "avg_trades_per_week": 1.32,
+   "longest_red_week_streak": 8,
+   "worst_week_%": -4.32,
+   "best_week_%": 7.24,
+   "median_week_%": -1.6,
+   "weeks_hitting_25%": 0,
+   "weeks_at_25%_or_better_%": 0.0,
+   "weeks_25%_primaries_only_no_recovery_%": 0.0,
+   "week_return_deciles_%": [
+    -4.32,
+    -3.6,
+    -1.78,
+    -1.6,
+    1.05,
+    1.98,
+    7.24
+   ],
+   "by_symbol": {
+    "AUDUSD": {
+     "trades": 5,
+     "win_rate_%": 0.0,
+     "profit_factor": 0.0,
+     "avg_R": -1.12,
+     "longest_losing_streak": 5,
+     "net_pnl": -45.87
+    },
+    "EURUSD": {
+     "trades": 6,
+     "win_rate_%": 50.0,
+     "profit_factor": 0.53,
+     "avg_R": -0.24,
+     "longest_losing_streak": 2,
+     "net_pnl": -11.31
+    },
+    "GBPJPY": {
+     "trades": 5,
+     "win_rate_%": 40.0,
+     "profit_factor": 0.51,
+     "avg_R": -0.36,
+     "longest_losing_streak": 3,
+     "net_pnl": -12.12
+    },
+    "GBPUSD": {
+     "trades": 7,
+     "win_rate_%": 42.9,
+     "profit_factor": 2.43,
+     "avg_R": 0.96,
+     "longest_losing_streak": 2,
+     "net_pnl": 45.62
+    },
+    "USDCAD": {
+     "trades": 3,
+     "win_rate_%": 33.3,
+     "profit_factor": 0.26,
+     "avg_R": -0.58,
+     "longest_losing_streak": 2,
+     "net_pnl": -15.39
+    },
+    "USDJPY": {
+     "trades": 7,
+     "win_rate_%": 42.9,
+     "profit_factor": 0.46,
+     "avg_R": -0.35,
+     "longest_losing_streak": 4,
+     "net_pnl": -18.18
+    }
+   },
+   "by_layer": {
+    "A": {
+     "trades": 16,
+     "win_rate_%": 31.2,
+     "profit_factor": 0.73,
+     "avg_R": -0.22,
+     "longest_losing_streak": 8,
+     "net_pnl": -24.51
+    },
+    "B": {
+     "trades": 17,
+     "win_rate_%": 41.2,
+     "profit_factor": 0.63,
+     "avg_R": -0.16,
+     "longest_losing_streak": 5,
+     "net_pnl": -32.74
+    }
+   }
+  },
+  "gate": {
+   "weeks_at_+25%>=30%": "False",
+   "green_weeks>=85%": "False",
+   "profit_factor>=2.0": "False",
+   "max_drawdown<=12%": false,
+   "win_rate>=55%": false,
+   "trades_per_week_2-3": "False",
+   "no_week_below_-8%": "True",
+   "PASS": false
+  }
+ },
+ "full": {
+  "metrics": {
+   "deposit": 500,
+   "final_equity": 281.45,
+   "total_return_%": -43.71,
+   "max_drawdown_%": -46.89,
+   "trades": 194,
+   "win_rate_%": 32.0,
+   "profit_factor": 0.76,
+   "avg_R": -0.11,
+   "longest_losing_streak": 12,
+   "net_pnl": -218.55,
+   "weeks_traded": 103,
+   "green_weeks_%": 35.0,
+   "avg_trades_per_week": 1.88,
+   "longest_red_week_streak": 8,
+   "worst_week_%": -10.63,
+   "best_week_%": 14.38,
+   "median_week_%": -1.68,
+   "weeks_hitting_25%": 0,
+   "weeks_at_25%_or_better_%": 0.0,
+   "weeks_25%_primaries_only_no_recovery_%": 0.0,
+   "week_return_deciles_%": [
+    -10.63,
+    -5.05,
+    -3.44,
+    -1.68,
+    1.25,
+    5.58,
+    14.38
+   ],
+   "by_symbol": {
+    "AUDUSD": {
+     "trades": 40,
+     "win_rate_%": 25.0,
+     "profit_factor": 0.45,
+     "avg_R": -0.43,
+     "longest_losing_streak": 10,
+     "net_pnl": -109.18
+    },
+    "EURGBP": {
+     "trades": 1,
+     "win_rate_%": 0.0,
+     "profit_factor": 0.0,
+     "avg_R": -1.05,
+     "longest_losing_streak": 1,
+     "net_pnl": -4.44
+    },
+    "EURUSD": {
+     "trades": 39,
+     "win_rate_%": 41.0,
+     "profit_factor": 1.32,
+     "avg_R": 0.4,
+     "longest_losing_streak": 6,
+     "net_pnl": 49.44
+    },
+    "GBPJPY": {
+     "trades": 10,
+     "win_rate_%": 30.0,
+     "profit_factor": 0.58,
+     "avg_R": -0.42,
+     "longest_losing_streak": 4,
+     "net_pnl": -16.74
+    },
+    "GBPUSD": {
+     "trades": 56,
+     "win_rate_%": 28.6,
+     "profit_factor": 0.61,
+     "avg_R": -0.12,
+     "longest_losing_streak": 10,
+     "net_pnl": -121.09
+    },
+    "USDCAD": {
+     "trades": 22,
+     "win_rate_%": 31.8,
+     "profit_factor": 0.82,
+     "avg_R": -0.12,
+     "longest_losing_streak": 8,
+     "net_pnl": -17.91
+    },
+    "USDJPY": {
+     "trades": 26,
+     "win_rate_%": 38.5,
+     "profit_factor": 1.01,
+     "avg_R": -0.21,
+     "longest_losing_streak": 4,
+     "net_pnl": 1.37
+    }
+   },
+   "by_layer": {
+    "A": {
+     "trades": 51,
+     "win_rate_%": 27.5,
+     "profit_factor": 0.76,
+     "avg_R": -0.15,
+     "longest_losing_streak": 10,
+     "net_pnl": -62.75
+    },
+    "B": {
+     "trades": 143,
+     "win_rate_%": 33.6,
+     "profit_factor": 0.75,
+     "avg_R": -0.1,
+     "longest_losing_streak": 9,
+     "net_pnl": -155.8
+    }
+   }
+  },
+  "gate": {
+   "weeks_at_+25%>=30%": "False",
+   "green_weeks>=85%": "False",
+   "profit_factor>=2.0": "False",
+   "max_drawdown<=12%": false,
+   "win_rate>=55%": false,
+   "trades_per_week_2-3": "False",
+   "no_week_below_-8%": "False",
+   "PASS": false
+  }
+ },
+ "funnel": [
+  {
+   "pair": "AUDUSD",
+   "setups_detected": 393,
+   "  layer_A": 256,
+   "  layer_B": 137,
+   "passing_score_floor": 109,
+   "armed": 43,
+   "entries_filled": 40,
+   "aborted_before_fill": 3,
+   "abort_reasons": {
+    "expired": 3
+   },
+   "discard_reasons": {
+    "score_below_floor": 170,
+    "outside_window": 133,
+    "h1_opposed_no_ob": 114,
+    "no_slot": 88,
+    "atr_out_of_band": 64,
+    "planned_winner_below_min_r": 33,
+    "release_inside_validity": 4,
+    "execution_cap": 2,
+    "risk_budget_exhausted": 2,
+    "max_total": 1,
+    "week_closed_red": 1,
+    "feed_anomaly_pause": 1
+   }
+  },
+  {
+   "pair": "EURGBP",
+   "setups_detected": 117,
+   "  layer_A": 117,
+   "  layer_B": 0,
+   "passing_score_floor": 20,
+   "armed": 1,
+   "entries_filled": 1,
+   "aborted_before_fill": 0,
+   "abort_reasons": {},
+   "discard_reasons": {
+    "score_below_floor": 49,
+    "h1_opposed_no_ob": 48,
+    "outside_window": 43,
+    "no_slot": 38,
+    "atr_out_of_band": 7,
+    "planned_winner_below_min_r": 4,
+    "execution_cap": 1,
+    "risk_budget_exhausted": 1
+   }
+  },
+  {
+   "pair": "EURUSD",
+   "setups_detected": 524,
+   "  layer_A": 410,
+   "  layer_B": 114,
+   "passing_score_floor": 152,
+   "armed": 47,
+   "entries_filled": 39,
+   "aborted_before_fill": 8,
+   "abort_reasons": {
+    "spread_expansion": 8
+   },
+   "discard_reasons": {
+    "score_below_floor": 201,
+    "h1_opposed_no_ob": 171,
+    "outside_window": 170,
+    "no_slot": 140,
+    "planned_winner_below_min_r": 62,
+    "atr_out_of_band": 34,
+    "release_inside_validity": 4,
+    "max_total": 3,
+    "risk_budget_exhausted": 3,
+    "daily_loss_cap": 2,
+    "feed_anomaly_pause": 2,
+    "week_closed_red": 1,
+    "execution_cap": 1
+   }
+  },
+  {
+   "pair": "GBPJPY",
+   "setups_detected": 859,
+   "  layer_A": 859,
+   "  layer_B": 0,
+   "passing_score_floor": 123,
+   "armed": 13,
+   "entries_filled": 10,
+   "aborted_before_fill": 3,
+   "abort_reasons": {
+    "expired": 2,
+    "spread_above_max": 1
+   },
+   "discard_reasons": {
+    "h1_opposed_no_ob": 425,
+    "score_below_floor": 311,
+    "no_slot": 239,
+    "planned_winner_below_min_r": 237,
+    "outside_window": 203,
+    "feed_anomaly_pause": 10,
+    "release_inside_validity": 10,
+    "risk_budget_exhausted": 4,
+    "execution_cap": 3,
+    "daily_loss_cap": 2,
+    "atr_out_of_band": 2,
+    "rederived_stop_too_tight": 1
+   }
+  },
+  {
+   "pair": "GBPUSD",
+   "setups_detected": 705,
+   "  layer_A": 561,
+   "  layer_B": 144,
+   "passing_score_floor": 203,
+   "armed": 60,
+   "entries_filled": 56,
+   "aborted_before_fill": 4,
+   "abort_reasons": {
+    "spread_expansion": 3,
+    "spread_above_max": 1,
+    "expired": 1
+   },
+   "discard_reasons": {
+    "h1_opposed_no_ob": 257,
+    "score_below_floor": 245,
+    "outside_window": 212,
+    "no_slot": 206,
+    "planned_winner_below_min_r": 100,
+    "atr_out_of_band": 37,
+    "release_inside_validity": 7,
+    "max_total": 6,
+    "feed_anomaly_pause": 6,
+    "risk_budget_exhausted": 2,
+    "daily_loss_cap": 1
+   }
+  },
+  {
+   "pair": "USDCAD",
+   "setups_detected": 521,
+   "  layer_A": 443,
+   "  layer_B": 78,
+   "passing_score_floor": 150,
+   "armed": 30,
+   "entries_filled": 22,
+   "aborted_before_fill": 8,
+   "abort_reasons": {
+    "expired": 5,
+    "spread_above_max": 3
+   },
+   "discard_reasons": {
+    "score_below_floor": 189,
+    "outside_window": 186,
+    "no_slot": 185,
+    "h1_opposed_no_ob": 182,
+    "planned_winner_below_min_r": 41,
+    "atr_out_of_band": 22,
+    "risk_budget_exhausted": 6,
+    "max_total": 4,
+    "release_inside_validity": 4,
+    "daily_loss_cap": 3,
+    "execution_cap": 2,
+    "week_closed_red": 1,
+    "feed_anomaly_pause": 1
+   }
+  },
+  {
+   "pair": "USDJPY",
+   "setups_detected": 727,
+   "  layer_A": 649,
+   "  layer_B": 78,
+   "passing_score_floor": 201,
+   "armed": 32,
+   "entries_filled": 26,
+   "aborted_before_fill": 6,
+   "abort_reasons": {
+    "outside_window": 2,
+    "expired": 2,
+    "spread_expansion": 2
+   },
+   "discard_reasons": {
+    "h1_opposed_no_ob": 278,
+    "score_below_floor": 248,
+    "outside_window": 220,
+    "no_slot": 204,
+    "planned_winner_below_min_r": 160,
+    "atr_out_of_band": 31,
+    "feed_anomaly_pause": 7,
+    "release_inside_validity": 6,
+    "daily_loss_cap": 4,
+    "risk_budget_exhausted": 4,
+    "execution_cap": 4,
+    "max_total": 3,
+    "week_closed_red": 1
+   }
+  }
+ ],
+ "capital_invariance": {
+  "500": {
+   "worst_week_%": -10.63,
+   "max_drawdown_%": -46.89,
+   "total_return_%": -43.71,
+   "trades": 194,
+   "win_rate_%": 32.0,
+   "green_weeks_%": 35.0,
+   "weeks_at_25%_or_better_%": 0.0
+  },
+  "2000": {
+   "worst_week_%": -10.79,
+   "max_drawdown_%": -50.42,
+   "total_return_%": -45.73,
+   "trades": 192,
+   "win_rate_%": 30.7,
+   "green_weeks_%": 35.9,
+   "weeks_at_25%_or_better_%": 0.0
+  },
+  "10000": {
+   "worst_week_%": -11.0,
+   "max_drawdown_%": -51.08,
+   "total_return_%": -46.37,
+   "trades": 192,
+   "win_rate_%": 30.7,
+   "green_weeks_%": 35.0,
+   "weeks_at_25%_or_better_%": 0.0
+  },
+  "100000": {
+   "worst_week_%": -11.02,
+   "max_drawdown_%": -51.09,
+   "total_return_%": -46.34,
+   "trades": 192,
+   "win_rate_%": 30.7,
+   "green_weeks_%": 35.0,
+   "weeks_at_25%_or_better_%": 0.0
+  }
+ },
+ "gate_addition_no_week_below_-8%_at_all_capitals": false,
+ "payoff_check": {
+  "full_winner_R_runner_at_TP2": 5.15,
+  "three_full_winners_at_base_risk_%": 29.55,
+  "meets_25%": true
+ }
+}
