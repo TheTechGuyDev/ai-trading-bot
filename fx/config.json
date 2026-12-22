@@ -180,7 +180,10 @@
       "0.03": 0.12,
       "0.05": 0.15
     },
-    "_floor_doc": "Weekly floor scales with base risk (table); equity guard = floor + guard_above_floor."
+    "_floor_doc": "Weekly floor scales with base risk (table); equity guard = floor + guard_above_floor.",
+    "week_open_recovery": false,
+    "week_open_mult": 2.0,
+    "_week_open_doc": "Variant only (default off): after a red week, the first entry of the next week (fresh trigger, normal windows) is a 2.0x recovery entry. Replaces the 'Sunday recovery trade': the market opens 00:00 server Monday and nothing is held over the weekend."
   },
   "target_lock": {
     "stop_new": 0.25,
@@ -254,5 +257,21 @@
       "GDP m/m",
       "Prelim GDP q/q"
     ]
+  },
+  "validation": {
+    "simulated": {
+      "losers_%": 58,
+      "tp1_rate_%": 42,
+      "tp2_rate_%": 12,
+      "net_R_per_trade": 0.148,
+      "green_weeks_%": 50
+    },
+    "edge_min_net_R": 0.2,
+    "abort_if": {
+      "net_R_per_trade_below": 0.0,
+      "green_weeks_below_%": 40,
+      "max_drawdown_worse_than_%": -20,
+      "tp1_rate_below_%": 25
+    }
   }
 }

@@ -156,6 +156,9 @@ def metrics(eng: Engine, deposit: float) -> dict:
             streak = streak + 1 if p <= 0 else 0
             best = max(best, streak)
         return {"trades": len(t), "win_rate_%": round(100 * len(wins) / len(t), 1),
+                "losers_%": round(100 * (t.pnl < 0).mean(), 1),
+                "tp1_rate_%": round(100 * t.reached_tp1.mean(), 1) if "reached_tp1" in t else None,
+                "tp2_rate_%": round(100 * t.reached_tp2.mean(), 1) if "reached_tp2" in t else None,
                 "profit_factor": round(wins.pnl.sum() / -losses.pnl.sum(), 2) if losses.pnl.sum() < 0 else float("inf"),
                 "avg_R": round(t.r.mean(), 2), "longest_losing_streak": best, "net_pnl": round(t.pnl.sum(), 2)}
     out = {"deposit": deposit, "final_equity": round(eng.balance, 2), "total_return_%": round(100 * (eng.balance / deposit - 1), 2),
@@ -169,6 +172,7 @@ def metrics(eng: Engine, deposit: float) -> dict:
         out.update({"weeks_traded": len(wk), "green_weeks_%": round(100 * wk.green.mean(), 1),
                     "avg_trades_per_week": round(wk.executions.mean(), 2), "longest_red_week_streak": best_red,
                     "worst_week_%": round(r.min(), 2), "best_week_%": round(r.max(), 2), "median_week_%": round(r.median(), 2),
+                    "mean_week_%": round(r.mean(), 2),
                     "weeks_hitting_25%": int((r >= 25).sum()),
                     "weeks_at_25%_or_better_%": round(100 * (r >= 25).mean(), 1),
                     "weeks_25%_primaries_only_no_recovery_%": round(100 * ((r >= 25) & (wk.recovery_steps_used == 0)).mean(), 1),
@@ -213,6 +217,28 @@ def main(argv):
             pd.DataFrame(eng.closed).to_csv(OUT / "trades.csv", index=False)
             pd.DataFrame(eng.weeks).to_csv(OUT / "weekly.csv", index=False)
             pd.DataFrame(eng.log).to_csv(OUT / "decisions.csv", index=False)
+    # Variant: week-open recovery instead of nothing (the flat-Friday rule stays in both)
+    vcfg = json.loads(json.dumps(cfg)); vcfg["recovery"]["week_open_recovery"] = True
+    vm = metrics(run(vcfg, data, bt["capitals"][0], first, last), bt["capitals"][0])
+    keys = ("worst_week_%", "max_drawdown_%", "median_week_%", "green_weeks_%", "avg_R", "total_return_%", "trades")
+    report["variant_week_open_recovery"] = {"flat_friday_only": {k: report["full"]["metrics"].get(k) for k in keys},
+                                            "with_week_open_recovery": {k: vm.get(k) for k in keys}}
+    # Validation against the simulation, and the abort lines
+    fm, v = report["full"]["metrics"], cfg["validation"]
+    report["validation"] = {
+        "losers_%": [fm.get("losers_%"), v["simulated"]["losers_%"]],
+        "tp1_rate_%": [fm.get("tp1_rate_%"), v["simulated"]["tp1_rate_%"]],
+        "tp2_rate_%": [fm.get("tp2_rate_%"), v["simulated"]["tp2_rate_%"]],
+        "net_R_per_trade": [fm.get("avg_R"), v["simulated"]["net_R_per_trade"]],
+        "green_weeks_%": [fm.get("green_weeks_%"), v["simulated"]["green_weeks_%"]],
+        "edge_present (net R >= %.2f)" % v["edge_min_net_R"]: (fm.get("avg_R") or -9) >= v["edge_min_net_R"]}
+    a = v["abort_if"]
+    report["abort_lines"] = {
+        f"net R per trade < {a['net_R_per_trade_below']}": (fm.get("avg_R") or -9) < a["net_R_per_trade_below"],
+        f"green weeks < {a['green_weeks_below_%']}%": (fm.get("green_weeks_%") or 0) < a["green_weeks_below_%"],
+        f"max drawdown worse than {a['max_drawdown_worse_than_%']}%": fm["max_drawdown_%"] < a["max_drawdown_worse_than_%"],
+        f"TP1 rate < {a['tp1_rate_below_%']}%": (fm.get("tp1_rate_%") or 0) < a["tp1_rate_below_%"]}
+    report["ABANDON"] = any(report["abort_lines"].values())
     inv = {}
     for cap in bt["capitals"]:
         m = metrics(run(cfg, data, cap, first, last), cap)
@@ -225,13 +251,16 @@ def main(argv):
     report["payoff_check"] = {"full_winner_R_runner_at_TP2": round(w_full, 2),
                               "three_full_winners_at_base_risk_%": round(100 * ((1 + sz["base_risk"] * w_full) ** 3 - 1), 2),
                               "meets_25%": (1 + sz["base_risk"] * w_full) ** 3 - 1 >= 0.25}
-    (OUT / "backtest.json").write_text(json.dumps(report, indent=1, default=str))
+    report = json.loads(json.dumps(report, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
+    (OUT / "backtest.json").write_text(json.dumps(report, indent=1))
     (OUT / "SUMMARY.md").write_text(summary(report))
     print(summary(report))
 
 
 def summary(r: dict) -> str:
-    L = [f"# FX gate report (un-tuned)", "", f"Period {r['period'][0]} → {r['period'][1]}, split {r['split_at']}.",
+    fm = r["full"]["metrics"]
+    L = [f"**Goal check:** mean week {fm.get('mean_week_%')}%, median week {fm.get('median_week_%')}%, green weeks {fm.get('green_weeks_%')}% vs goal 25-30% every week, 100% green (gap {round(25 - (fm.get('mean_week_%') or 0), 1)} pts/week).", "",
+         f"# FX gate report (un-tuned)", "", f"Period {r['period'][0]} → {r['period'][1]}, split {r['split_at']}.",
          f"Calendar: {r['calendar']}", f"Gold: {r['gold']}", ""]
     for name in ("full", "in_sample_70", "out_of_sample_30"):
         m, g = r[name]["metrics"], r[name]["gate"]
@@ -244,6 +273,11 @@ def summary(r: dict) -> str:
     L += ["## Capital invariance", "", "| Start | Worst week | Max DD | Return | Trades | Win rate | Green weeks | +25% weeks |", "|---|---|---|---|---|---|---|---|"]
     for cap, v in r["capital_invariance"].items():
         L.append(f"| ${cap} | {v['worst_week_%']}% | {v['max_drawdown_%']}% | {v['total_return_%']}% | {v['trades']} | {v['win_rate_%']}% | {v['green_weeks_%']}% | {v['weeks_at_25%_or_better_%']}% |")
+    L += ["", "## Validation vs simulation (actual, simulated)", ""] + [f"- {k}: {v}" for k, v in r["validation"].items()]
+    L += ["", f"## ABORT LINES — abandon if any is true: {'ABANDON' if r['ABANDON'] else 'none triggered'}", ""] + \
+         [f"- {k}: {'TRIGGERED' if v else 'ok'}" for k, v in r["abort_lines"].items()]
+    L += ["", "## Variant: week-open recovery vs flat Friday only", ""] + \
+         [f"- {k}: {v}" for k, v in r["variant_week_open_recovery"].items()]
     L += ["", f"No week below -8% at every capital: {r['gate_addition_no_week_below_-8%_at_all_capitals']}",
           f"Payoff check: {r['payoff_check']}", "", "## Funnel (full period)", "",
           "| Pair | Detected (A/B) | ≥ floor | Armed | Filled | Aborted | Top discard reasons |", "|---|---|---|---|---|---|---|"]

@@ -143,6 +143,8 @@ class Engine:
         if self.week is None or wk != self.week.key:
             if self.week is not None:
                 self._close_week(t - 60_000_000_000)
+                self.week_open_recovery = (self.cfg["recovery"].get("week_open_recovery")
+                                           and self.weeks[-1]["end_equity"] < self.weeks[-1]["start_equity"])
             self.week = Week(wk, self.mtm(t - 60_000_000_000))
             self.rec.new_week()
             self.prev_day_red = False
@@ -220,7 +222,10 @@ class Engine:
         rec_enabled = not (w.derisk or self.mtm(t - 60_000_000_000) <= w.start * (1 - self.floor()))
         mult, step = self.rec.multiplier(key, rec_enabled)
         slot = None
-        if step is not None:
+        week_open = step is None and getattr(self, "week_open_recovery", False) and rec_enabled
+        if week_open:
+            mult, step, slot = cfg["recovery"]["week_open_mult"], -1, "recovery"
+        elif step is not None:
             slot = "recovery"
         elif ((c["layer"] not in cfg["scoring"]["arm_window_layers"] or self.clock.in_arm_window(sv))
               and w.primaries < cfg["scoring"]["primary_slots"]):
@@ -378,7 +383,10 @@ class Engine:
         self.positions.append(p)
         self.week.executions += 1
         self.day.traded = True
-        self.rec.on_entry(o["step"])
+        if o["step"] == -1:
+            self.week_open_recovery = False
+        else:
+            self.rec.on_entry(o["step"])
         self._log(t, symbol=o["symbol"], layer=o["layer"], side=o["side"], action="fill", reason="",
                   price=price, expected=o["entry"], slippage_pips=round(slip, 2), lots=o["lots"], slot=o["slot"], id=o["id"])
         win = self.cfg["execution"]["slippage_window"]
@@ -405,9 +413,11 @@ class Engine:
         self.week.trades += 1
         rec = {k: p[k] for k in ("symbol", "layer", "side", "slot", "mult", "score", "lots0", "entry", "stop", "risk_amt", "magic")}
         rec.update(open_time=str(pd.Timestamp(p["open_time"], tz="UTC")), close_time=str(pd.Timestamp(t, tz="UTC")),
-                   pnl=round(p["realized"], 4), r=round(r, 3), exit_reason=why, week=self.week.key)
+                   pnl=round(p["realized"], 4), r=round(r, 3), exit_reason=why, week=self.week.key,
+                   reached_tp1=bool(p.get("tp1_done")), reached_tp2=bool(p.get("tp2_done")))
         self.closed.append(rec)
-        self.rec.on_close((p["symbol"], p["side"]), p["realized"], p["step"])
+        if p["step"] != -1:
+            self.rec.on_close((p["symbol"], p["side"]), p["realized"], p["step"])
         if p["layer"] == "A" and p["realized"] > 0:
             self.day.a_winner_closes.append(t)
 
