@@ -1,0 +1,60 @@
+{
+  "_doc": "Every parameter of the FX contract. Code reads only from here. Times are broker server time (New York time + 7h: UTC+2 winter, UTC+3 summer).",
+  "account": {"type": "standard", "currency": "USD", "commission_per_lot_round_turn": 7.0, "cent_currencies": ["USC", "EUC"]},
+  "server_time": {"anchor_tz": "America/New_York", "offset_hours": 7},
+  "symbols": {
+    "EURUSD": {"class": "major", "affinity": ["ny"]},
+    "GBPUSD": {"class": "major", "affinity": ["london", "ny"]},
+    "USDJPY": {"class": "major", "affinity": ["ny"]},
+    "AUDUSD": {"class": "major", "affinity": ["ny"]},
+    "USDCAD": {"class": "major", "affinity": ["ny"]},
+    "EURGBP": {"class": "cross", "affinity": ["london"]},
+    "GBPJPY": {"class": "cross", "affinity": ["london"]}
+  },
+  "sessions": {
+    "london": ["07:00", "10:00"],
+    "ny": ["12:30", "15:30"],
+    "no_entry_before_close_min": 60,
+    "friday_cutoff": "15:00",
+    "arm_window": ["07:00", "11:00"]
+  },
+  "layer_a": {
+    "touch_lookback_hours": 20, "min_touches": 2, "touch_tolerance_pips": 2.0, "touch_min_gap_bars": 3,
+    "sweep_min_pips": 3.0, "sweep_max_pips": 12.0,
+    "displacement_max_bars": 2, "displacement_min_body": 0.60,
+    "limit_retrace": 0.50, "limit_valid_bars": 3,
+    "stop_buffer_pips": 4.0, "min_tp1_r": 1.0, "tp2_r": 4.5, "tp1_close_fraction": 0.60, "trail_atr_mult": 1.5,
+    "h1_structure_bars": 12, "ob_max_distance_pips": 15.0, "ob_max_age_hours": 20, "ob_min_body": 0.60
+  },
+  "layer_b": {
+    "enabled": true,
+    "window_exempt": false,
+    "release_times_ny": ["08:30", "14:00"],
+    "detect_symbol": "EURUSD", "detect_range_x": 4.0, "detect_min_pips": 8.0,
+    "usd_pairs_only": true,
+    "blackout_min": 4, "entry_from_min": 5, "entry_to_min": 20,
+    "stall_bars": 3, "volume_decline_x": 0.5, "spike_volume_bars": 5,
+    "stop_buffer_pips": 1.0, "target_retrace": 0.50
+  },
+  "scoring": {
+    "w_affinity": 2, "w_h1_alignment": 2, "w_fresh": 2, "w_round_number": 1, "w_atr_band": 2, "w_spread": 1,
+    "round_number_step_pips": 50, "round_number_within_pips": 10,
+    "atr_period": 14, "atr_mean_period": 20, "atr_band": [0.8, 1.8],
+    "arm_floor": 7.0, "primary_slots": 2, "reserve_slots": 1, "reserve_release": {"weekday": 3, "time": "15:00"},
+    "max_executions_week": 5, "over_cap_min_score": 9.0
+  },
+  "invalidation": {"max_spread_major": 1.5, "max_spread_cross": 3.0, "spread_expansion": 0.60, "spread_median_minutes": 30},
+  "sizing": {
+    "base_risk": 0.0175, "scaled_risk": 0.020, "scale_when_equity_x": 2.0,
+    "min_risk": 0.005, "max_risk": 0.0225, "lot_step": 0.01, "min_lot": 0.01, "contract_size": 100000,
+    "cent_divisor": 100, "high_vol_threshold": 1.8, "high_vol_mult": 0.6
+  },
+  "recovery": {"mode": "reentry", "steps": [2.0, 3.5, 5.0], "max_steps_week": 3, "weekly_loss_floor": 0.08, "hedge_trigger_r": 0.5},
+  "target_lock": {"stop_new": 0.25, "flatten": 0.30},
+  "breakers": {"daily_loss": 0.045, "max_per_symbol": 2, "max_total": 3, "red_days_to_derisk": 2,
+               "equity_guard": 0.10, "anomaly_spread_x": 3.0, "clean_ticks": 3},
+  "execution": {"magic": {"A": 71001, "B": 71002}, "deviation_pips": 0.5, "retry_cap": 2,
+                "slippage_flag_pips": 0.8, "slippage_window": 30},
+  "backtest": {"start": "2025-10-01", "end": "2026-12-19", "warmup_days": 3, "split": 0.70,
+               "capitals": [500, 2000, 10000, 100000]}
+}

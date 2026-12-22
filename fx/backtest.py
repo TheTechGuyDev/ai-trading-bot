@@ -1,0 +1,192 @@
+"""Backtest + walk-forward + capital-invariance check + acceptance gate (contract S11).
+
+  python -m fx.backtest                  # full report on all cached data
+  python -m fx.backtest --symbols EURUSD # subset
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import news, sweep
+from .clock import SessionClock
+from .data import CACHE, load_m1
+from .engine import Engine, Market
+from .structure import add_atr, h1_bias, order_blocks
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / "reports"
+
+
+def load_cfg() -> dict:
+    return json.loads((ROOT / "config.json").read_text())
+
+
+def cached_m1(symbol: str, start: str, end: str) -> pd.DataFrame:
+    files = sorted((CACHE / symbol).glob("*.parquet"))
+    files = [f for f in files if start <= f.stem < end]
+    parts = [pd.read_parquet(f) for f in files]
+    parts = [p for p in parts if len(p)]
+    if not parts:
+        return pd.DataFrame()
+    df = pd.concat(parts).sort_index()
+    df.index = df.index.as_unit("ns")
+    return df
+
+
+def build(symbol: str, m1: pd.DataFrame, cfg: dict, clock: SessionClock):
+    agg = {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}
+    m5 = m1.resample("5min", label="left", closed="left").agg(agg).dropna()
+    m15 = m1.resample("15min", label="left", closed="left").agg(agg).dropna()
+    h1 = m1.resample("1h", label="left", closed="left").agg(agg).dropna()
+    s = cfg["scoring"]
+    add_atr(m5, s["atr_period"], s["atr_mean_period"])
+    add_atr(m15, s["atr_period"], s["atr_mean_period"])
+    h1b = h1_bias(h1, cfg["layer_a"]["h1_structure_bars"])
+    obs = order_blocks(m15, cfg["layer_a"]["ob_min_body"])
+    # context mapped to minutes: values of the last CLOSED bar only (no look-ahead)
+    def to_min(series: pd.Series, bar: str) -> np.ndarray:
+        known = series.copy()
+        known.index = known.index + pd.Timedelta(bar)
+        return known.reindex(m1.index, method="ffill").to_numpy()
+    ctx = {"atr5": to_min(m5.atr, "5min"), "atr5_ratio": to_min(m5.atr_ratio, "5min"),
+           "atr15_ratio": to_min(m15.atr_ratio, "15min"),
+           "h1": h1b.reindex(m1.index, method="ffill").fillna(0).to_numpy(), "m15": m15, "obs": obs}
+    sv5 = clock.server(m5.index)
+    cands = sweep.detect(symbol, m5, sv5, m15, obs, h1b, clock, cfg)
+    return Market(symbol, m1, ctx, cfg), cands
+
+
+def run(cfg: dict, data: dict[str, pd.DataFrame], deposit: float, start=None, end=None):
+    clock = SessionClock(cfg)
+    markets, cands = {}, []
+    ref = cfg["layer_b"]["detect_symbol"]
+    cal = news.Calendar.detect_from_prices(data[ref], cfg) if ref in data else news.Calendar([])
+    for sym, m1 in data.items():
+        mk, cs = build(sym, m1, cfg, clock)
+        markets[sym] = mk
+        cands += cs + news.detect(sym, m1, cal, cfg)
+    def utc(x):
+        x = pd.Timestamp(x)
+        return x.tz_localize("UTC") if x.tzinfo is None else x.tz_convert("UTC")
+    t0 = utc(start) if start is not None else None
+    t1 = utc(end) if end is not None else None
+    cands = [c for c in cands if (t0 is None or c["time"] >= t0) and (t1 is None or c["time"] < t1)]
+    cands.sort(key=lambda c: (c["time"], -1))
+    eng = Engine(cfg, markets, cal, deposit)
+    times = np.unique(np.concatenate([m.t for m in markets.values()]))
+    if t0 is not None: times = times[times >= t0.value]
+    if t1 is not None: times = times[times < t1.value]
+    k, ci = 0, 0
+    tz = cfg["server_time"]["anchor_tz"]
+    off = pd.Timedelta(hours=cfg["server_time"]["offset_hours"])
+    while k < len(times):
+        t = int(times[k])
+        sv = eng.roll(t)
+        while ci < len(cands) and cands[ci]["time"].value <= t:
+            # the candidate is acted on in this minute; B enters at the next minute's open
+            c = cands[ci]
+            ci += 1
+            if c["symbol"] in markets and markets[c["symbol"]].last(t) >= 0:
+                eng.consider(c, t, sv)
+        eng.step_minute(t, sv)
+        if not eng.positions and not eng.pending:
+            # idle: jump to the next candidate, rolling day/week on the way
+            nxt = cands[ci]["time"].value if ci < len(cands) else None
+            if nxt is None:
+                break
+            k2 = int(np.searchsorted(times, nxt))
+            # roll at least once per day while jumping so the weekly snapshots stay complete
+            day = 86_400_000_000_000
+            while k < k2:
+                k = min(k2, int(np.searchsorted(times, t + day)))
+                if k < len(times):
+                    t = int(times[k])
+                    sv = eng.roll(t)
+            continue
+        k += 1
+    if eng.week is not None:
+        eng._close_week(int(times[-1]))
+    return eng
+
+
+def metrics(eng: Engine, deposit: float) -> dict:
+    tr = pd.DataFrame(eng.closed)
+    wk = pd.DataFrame(eng.weeks)
+    wk = wk[wk.executions > 0] if len(wk) else wk   # weeks with no market data are not weeks
+    curve = pd.Series([e for _, e in eng.curve] + [eng.balance])
+    peak = np.maximum.accumulate(np.r_[deposit, curve.to_numpy()])
+    mdd = float(((np.r_[deposit, curve.to_numpy()]) / peak - 1).min())
+    def block(t: pd.DataFrame) -> dict:
+        if not len(t):
+            return {"trades": 0}
+        wins, losses = t[t.pnl > 0], t[t.pnl <= 0]
+        streak = best = 0
+        for p in t.pnl:
+            streak = streak + 1 if p <= 0 else 0
+            best = max(best, streak)
+        return {"trades": len(t), "win_rate_%": round(100 * len(wins) / len(t), 1),
+                "profit_factor": round(wins.pnl.sum() / -losses.pnl.sum(), 2) if losses.pnl.sum() < 0 else float("inf"),
+                "avg_R": round(t.r.mean(), 2), "longest_losing_streak": best, "net_pnl": round(t.pnl.sum(), 2)}
+    out = {"deposit": deposit, "final_equity": round(eng.balance, 2), "total_return_%": round(100 * (eng.balance / deposit - 1), 2),
+           "max_drawdown_%": round(100 * mdd, 2), **block(tr)}
+    if len(wk):
+        r = wk["return_%"]
+        red = 0; best_red = 0
+        for g in wk.green:
+            red = red + 1 if not g else 0
+            best_red = max(best_red, red)
+        out.update({"weeks_traded": len(wk), "green_weeks_%": round(100 * wk.green.mean(), 1),
+                    "avg_trades_per_week": round(wk.executions.mean(), 2), "longest_red_week_streak": best_red,
+                    "worst_week_%": round(r.min(), 2), "best_week_%": round(r.max(), 2), "median_week_%": round(r.median(), 2),
+                    "weeks_hitting_25%": int((r >= 25).sum()),
+                    "week_return_deciles_%": [round(x, 2) for x in np.percentile(r, [0, 10, 25, 50, 75, 90, 100])]})
+    out["by_symbol"] = {s: block(g) for s, g in tr.groupby("symbol")} if len(tr) else {}
+    out["by_layer"] = {s: block(g) for s, g in tr.groupby("layer")} if len(tr) else {}
+    return out
+
+
+def gate(m: dict) -> dict:
+    g = {"green_weeks>=85%": m.get("green_weeks_%", 0) >= 85, "profit_factor>=2.0": m.get("profit_factor", 0) >= 2.0,
+         "max_drawdown<=12%": m["max_drawdown_%"] >= -12, "win_rate>=55%": m.get("win_rate_%", 0) >= 55,
+         "trades_per_week_2-3": 2 <= m.get("avg_trades_per_week", 0) <= 3, "no_week_below_-8%": m.get("worst_week_%", -100) >= -8}
+    g["PASS"] = all(g.values())
+    return g
+
+
+def main(argv):
+    cfg = load_cfg()
+    syms = list(cfg["symbols"])
+    if "--symbols" in argv:
+        syms = argv[argv.index("--symbols") + 1].split(",")
+    bt = cfg["backtest"]
+    data = {s: cached_m1(s, bt["start"], bt["end"]) for s in syms}
+    data = {s: d for s, d in data.items() if len(d)}
+    first = max(d.index[0] for d in data.values()) + pd.Timedelta(days=bt["warmup_days"])
+    last = min(d.index[-1] for d in data.values())
+    split = first + (last - first) * bt["split"]
+    OUT.mkdir(exist_ok=True)
+    report = {"symbols": list(data), "period": [str(first), str(last)], "split_at": str(split)}
+    for name, (a, b) in {"in_sample_70": (first, split), "out_of_sample_30": (split, last), "full": (first, last)}.items():
+        eng = run(cfg, data, bt["capitals"][0], a, b)
+        m = metrics(eng, bt["capitals"][0])
+        report[name] = {"metrics": m, "gate": gate(m)}
+        if name == "full":
+            pd.DataFrame(eng.closed).to_csv(OUT / "trades.csv", index=False)
+            pd.DataFrame(eng.weeks).to_csv(OUT / "weekly.csv", index=False)
+            pd.DataFrame(eng.log).to_csv(OUT / "decisions.csv", index=False)
+    inv = {}
+    for cap in bt["capitals"]:
+        m = metrics(run(cfg, data, cap, first, last), cap)
+        inv[cap] = {k: m.get(k) for k in ("total_return_%", "max_drawdown_%", "trades", "win_rate_%", "green_weeks_%")}
+    report["capital_invariance"] = inv
+    (OUT / "backtest.json").write_text(json.dumps(report, indent=1, default=str))
+    print(json.dumps(report, indent=1, default=str))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
