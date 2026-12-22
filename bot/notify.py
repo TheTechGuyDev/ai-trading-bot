@@ -15,7 +15,7 @@ import sys
 
 import requests
 
-ACCOUNT_LABEL = {"ai": "Crypto · AI filter on", "base": "Crypto · no AI filter"}
+ACCOUNT_LABEL = {"ai": "Crypto · AI filter on", "base": "Crypto · no AI filter", "gold_ai": "Gold · trend engine"}
 REASONS = {"stop": "Stop-loss", "take_profit": "Take-profit", "signal": "Exit signal", "time": "Time limit"}
 
 

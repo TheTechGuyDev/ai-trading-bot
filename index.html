@@ -114,7 +114,7 @@ td.num, th.num { text-align: right; }
   const ACCOUNTS = [
     { id: "ai", name: "Crypto · AI filter on", short: "Crypto AI", note: "BTC/ETH/SOL, buys and short-sells; skips trades the AI rates below 50%", color: "--series-1" },
     { id: "base", name: "Crypto · no AI filter", short: "Crypto base", note: "Same strategies, takes every signal (comparison)", color: "--series-2" },
-    { id: "gold_safe", name: "Gold · safe basket", short: "Gold safe", note: "Follows gold's 50-day trend, max 3 trades, 4% loss limit", color: "--series-3" },
+    { id: "gold_ai", name: "Gold · trend engine", short: "Gold engine", note: "Gold on 4-hour candles: buys uptrends and breakouts, stop-loss on every trade", color: "--series-3" },
     { id: "gold_friend", name: "Gold · friend's style", short: "Gold friend", note: "Sell only, keeps adding, no loss limit (comparison)", color: "--series-4" },
   ];
   const TEST_DAYS = 31;
@@ -386,7 +386,7 @@ td.num, th.num { text-align: right; }
         const px = s.last_price[sym] ?? p.entry_price;
         const d = p.side === "short" ? -1 : 1;
         const r = d * (px / p.entry_price - 1);
-        rows.push([a.name, sym, d === 1 ? "Buy" : "Sell (short)", p.strategy, fmtTime(p.entry_time), "$" + p.entry_price.toFixed(4),
+        rows.push([a.name, sym === "PAXG-USD" ? "Gold" : sym, d === 1 ? "Buy" : "Sell (short)", p.strategy, fmtTime(p.entry_time), "$" + p.entry_price.toFixed(4),
           "$" + px.toFixed(4), "$" + p.stop.toFixed(4), money(p.qty * p.entry_price), { text: pct(r), cls: signClass(r) }]);
       }
       for (const [sym, b] of Object.entries(s.baskets || {})) {
@@ -417,7 +417,7 @@ td.num, th.num { text-align: right; }
     if (!showAllTrades) all = all.slice(0, 25);
     const reasons = { stop: "Stop-loss", take_profit: "Take-profit", signal: "Exit signal", time: "Time limit",
                       profit: "Profit target", loss_limit: "Loss limit" };
-    const rows = all.map((t) => [t.account, t.layers ? "Gold" : t.symbol,
+    const rows = all.map((t) => [t.account, t.layers || t.symbol === "PAXG-USD" ? "Gold" : t.symbol,
       t.side === "short" ? "Sell (short)" : "Buy", t.layers ? "basket ×" + t.layers : t.strategy,
       fmtTime(t.entry_time), fmtTime(t.exit_time),
       { text: pct(t["return"]), cls: signClass(t.pnl) }, { text: (t.pnl >= 0 ? "+$" : "-$") + Math.abs(t.pnl).toFixed(4), cls: signClass(t.pnl) },

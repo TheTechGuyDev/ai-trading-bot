@@ -1,6 +1,5 @@
 """Gold paper accounts (hourly candles, basket engine from bot/grid.py).
 
-  gold_safe   : improved basket bot (follows gold's 50-day trend, max 3 trades, loss limit)
   gold_friend : replica of the sell-only layered style (no loss limit), for comparison
 
 Prices: Coinbase PAXG-USD (a token backed 1:1 by physical gold, tracks XAU/USD closely).
@@ -21,12 +20,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SYMBOL = "PAXG-USD"
 WARMUP_HOURS = 1500  # 50-day average needs 1200 hourly candles
 ACCOUNTS = {
-    "gold_safe": {"mode": "trend", "step_pct": 0.003, "tp_pct": 0.003, "stop_pct": 0.04,
-                  "max_layers": 3, "layer_frac": 0.2},
     "gold_friend": {"mode": "sell_only", "step_pct": 0.004, "tp_pct": 0.003, "stop_pct": 9.0,
                     "max_layers": 99, "layer_frac": 0.2},
 }
-TITLES = {"gold_safe": "Gold: safe basket", "gold_friend": "Gold: friend's style (sell only)"}
+TITLES = {"gold_friend": "Gold: friend's style (sell only)"}
 
 
 def fetch_gold() -> pd.DataFrame:

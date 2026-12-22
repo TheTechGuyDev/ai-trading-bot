@@ -5,7 +5,8 @@ the backtester, with fake money. State lives in state/paper_state.json and is
 committed back to the repo after each run, along with human-readable reports.
 
 Crypto (long + short): "ai" (AI filter on) and "base" (filter off), so we can see
-whether the filter really helps. Gold: "gold_safe" and "gold_friend" (bot/paper_gold.py).
+whether the filter really helps. Gold: "gold_ai" (same Engine on PAXG 4h candles, cfg["gold"]
+overrides) and "gold_friend" (basket replica, bot/paper_gold.py).
 
   python -m bot.paper            # process new candles for both accounts
   python -m bot.paper --reset    # start fresh paper accounts
@@ -87,7 +88,11 @@ def write_reports(state: dict, out: Path, title: str):
     (REPORTS / "STATUS.md").write_text("\n".join(lines) + "\n")
 
 
-def step_account(name: str, use_ml: bool, cfg: dict, frames: dict, reset: bool) -> str:
+def gold_cfg(cfg: dict) -> dict:
+    return {**cfg, **{k: v for k, v in cfg["gold"].items() if not k.startswith("_")}}
+
+
+def step_account(name: str, use_ml: bool, cfg: dict, frames: dict, reset: bool, title: str | None = None) -> str:
     STATE = ROOT / "state" / f"paper_{name}.json"
     if reset or not STATE.exists():
         state = new_state(cfg["starting_cash"])
@@ -121,7 +126,7 @@ def step_account(name: str, use_ml: bool, cfg: dict, frames: dict, reset: bool) 
     alerts = notify.trade_events(name, before, eng.s, eng.equity())
     for msg in alerts:
         notify.send(msg)
-    title = "AI filter ON" if use_ml else "no AI filter (baseline)"
+    title = title or ("AI filter ON" if use_ml else "no AI filter (baseline)")
     write_reports(eng.s, ROOT / "reports" / name, title)
     return (f"[{name}] processed {n} new candle(s); equity {eng.equity():.4f}; "
             f"open {list(eng.s['positions'])}; pending {eng.s['pending']}; "
@@ -134,7 +139,9 @@ def main(argv: list[str]):
     reset = "--reset" in argv
     for name, use_ml in ACCOUNTS.items():
         print(step_account(name, use_ml, cfg, frames, reset))
-    # gold accounts: started fresh the first time (or with --reset-gold)
+    gcfg = gold_cfg(cfg)
+    print(step_account("gold_ai", False, gcfg, fetch_recent(gcfg), reset or "--reset-gold" in argv, "Gold: trend engine"))
+    # gold basket comparison account: started fresh the first time (or with --reset-gold)
     for line in step_gold(cfg, fetch_gold(), reset or "--reset-gold" in argv):
         print(line)
 
