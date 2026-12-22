@@ -1,8 +1,8 @@
-name: Paper trade (every 15 min)
+name: Paper trade (watchdog + manual run)
 
 on:
   schedule:
-    - cron: "*/15 * * * *"   # every 15 min: GitHub drops many scheduled runs, more attempts = smaller gaps
+    - cron: "*/15 * * * *"   # watchdog: restarts the always-on loop if it stopped
   workflow_dispatch:
     inputs:
       reset:
@@ -16,13 +16,27 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: trading-state
   cancel-in-progress: false
 
 jobs:
+  watchdog:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Restart the always-on loop if it is not running
+        run: |
+          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow paper-loop.yml --json status --jq '[.[] | select(.status=="in_progress" or .status=="queued" or .status=="pending" or .status=="waiting")] | length')
+          echo "active loops: $n"
+          [ "$n" -gt 0 ] || gh workflow run paper-loop.yml -R "$GITHUB_REPOSITORY" --ref main
+
   paper:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
