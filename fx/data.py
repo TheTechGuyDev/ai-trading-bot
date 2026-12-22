@@ -20,8 +20,7 @@ URL = "https://datafeed.dukascopy.com/datafeed/{sym}/{y}/{m:02d}/{d:02d}/{side}_
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 
 
-def point_scale(symbol: str) -> int:
-    return 1000 if symbol.endswith("JPY") else 100000
+from .instruments import point_scale, spec  # noqa: E402
 
 
 def _fetch(symbol: str, day: date, side: str, session: requests.Session) -> bytes | None:
@@ -66,6 +65,9 @@ def day_m1(symbol: str, day: date, session: requests.Session | None = None) -> p
     if b_raw is None or a_raw is None:
         return None                      # not cached: a later pass retries this day
     bid = _decode(b_raw, day, scale, "")
+    lo_hi = spec(symbol).get("price_range")
+    if lo_hi and len(bid) and not (lo_hi[0] <= float(bid.close.median()) <= lo_hi[1]):
+        raise SystemExit(f"{symbol} {day}: price {bid.close.median()} outside {lo_hi}: wrong price scale, refusing to cache")
     ask = _decode(a_raw, day, scale, "ask_")
     df = bid.join(ask, how="inner") if len(bid) and len(ask) else pd.DataFrame()
     if len(df):

@@ -12,6 +12,7 @@ from .risk import Day, Recovery, Week
 from .scoring import score as score_fn
 from .sizing import base_risk, pip_value_per_lot, size
 from .structure import fresh_ob_near, pip_size
+from .instruments import contract_size, max_spread, raw_max_spread
 
 
 class Market:
@@ -29,6 +30,7 @@ class Market:
         self.atr15_ratio, self.h1 = ctx["atr15_ratio"], ctx["h1"]
         self.m15, self.obs = ctx["m15"], ctx["obs"]
         self.cls = cfg["symbols"][symbol]["class"]
+        self.cs = contract_size(symbol, cfg)
 
     def at(self, t: int) -> int:
         """Index of the minute bar starting at t, or -1."""
@@ -76,7 +78,7 @@ class Engine:
             m = self.mk[p["symbol"]]
             i = m.last(t)
             px = m.close[i] if p["side"] == 1 else m.ask_close[i]
-            eq += (px - p["entry"]) * p["side"] * p["lots"] * self.cfg["sizing"]["contract_size"] * p["conv"]
+            eq += (px - p["entry"]) * p["side"] * p["lots"] * m.cs * p["conv"]
         return eq
 
     def floor(self) -> float:
@@ -92,7 +94,7 @@ class Engine:
         if a.get("spread_regime") != "raw":
             return False
         med = m.spread_med[i]
-        return math.isfinite(med) and med > a["raw_max_spread"][m.cls]
+        return math.isfinite(med) and med > raw_max_spread(m.symbol, m.cls, self.cfg)
 
     def correlated_exposure(self, c, t) -> int:
         """Open/pending trades that share a currency with the candidate AND move with it
@@ -211,7 +213,7 @@ class Engine:
                                        cfg["layer_a"]["ob_max_distance_pips"] * m.pip,
                                        pd.Timedelta(hours=cfg["layer_a"]["ob_max_age_hours"]))
             c["window"] = window
-        mx = cfg["invalidation"]["max_spread_major" if m.cls == "major" else "max_spread_cross"]
+        mx = max_spread(m.symbol, m.cls, cfg)
         sc, comp = score_fn(c, {"affinity": self.clock.affinity(c["symbol"], window), "h1_bias": c["h1_bias"],
                                 "fresh": c["fresh"], "entry": entry, "pip": m.pip, "atr_ratio": m.atr5_ratio[i],
                                 "spread_ok": m.spread[i] <= mx}, cfg)
@@ -311,7 +313,7 @@ class Engine:
                 continue
             if i < 0:
                 continue
-            mx = cfg["invalidation"]["max_spread_major" if m.cls == "major" else "max_spread_cross"]
+            mx = max_spread(m.symbol, m.cls, cfg)
             ab = []
             if m.spread[i] > mx: ab.append("spread_above_max")
             if math.isfinite(m.spread_med[i]) and m.spread[i] > (1 + cfg["invalidation"]["spread_expansion"]) * m.spread_med[i]:
@@ -395,7 +397,7 @@ class Engine:
         self._manage(p, t, i, m, just_filled=True)
 
     def _exit_qty(self, p, t, lots, price, why):
-        cs = self.cfg["sizing"]["contract_size"]
+        cs = self.mk[p["symbol"]].cs
         pnl = (price - p["entry"]) * p["side"] * lots * cs * p["conv"] - self.cfg["account"]["commission_per_lot_round_turn"] * lots
         p["realized"] += pnl
         p["lots"] = round(p["lots"] - lots, 2)

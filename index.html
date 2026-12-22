@@ -3,469 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Trading Bot: Paper Accounts</title>
+<title>FX & Metals Bot</title>
 <style>
-.viz-root {
-  color-scheme: light;
-  --page: #f9f9f9; --surface-1: #ffffff;
-  --text-primary: #191919; --text-secondary: #666666;
-  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
-  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
-  --good-text: #006c10; --critical: #dc3c3d; --warning: #fbb315;
-}
-@media (prefers-color-scheme: dark) {
-  .viz-root {
-    color-scheme: dark;
-    --page: #0b0b0b; --surface-1: #191919;
-    --text-primary: #efefef; --text-secondary: #9c9c9c;
-    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
-    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
-    --good-text: #53c556; --critical: #eb6263;
-  }
-}
-* { box-sizing: border-box; }
-body { margin: 0; }
-.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 24px 16px 48px; }
-.wrap { max-width: 1100px; margin: 0 auto; }
-h1 { font-size: 22px; margin: 0 0 4px; }
-h2 { font-size: 15px; margin: 0 0 12px; }
-.sub { color: var(--text-secondary); margin: 0 0 20px; }
-.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
-  font-size: 12px; color: var(--text-secondary); margin-left: 6px; vertical-align: middle; }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-.acct-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.key { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
-.acct-name { font-weight: 600; }
-.acct-note { color: var(--text-secondary); font-size: 12px; }
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 16px; }
-.tile .lbl { color: var(--text-secondary); font-size: 12px; }
-.tile .val { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.tile .val.big { font-size: 28px; }
-.pos { color: var(--good-text); } .neg { color: var(--critical); }
-.status { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; }
-.progress { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; margin: 8px 0 6px; }
-.progress > div { height: 100%; background: var(--series-1); border-radius: 4px; }
-.milestones { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: var(--text-secondary); font-size: 12px; }
-.chart-wrap { position: relative; }
-.chart-wrap svg { display: block; width: 100%; }
-.legend { display: flex; gap: 16px; color: var(--text-secondary); font-size: 12px; margin-bottom: 8px; flex-wrap: wrap; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
-  border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; min-width: 150px; }
-.tip .t { color: var(--text-secondary); margin-bottom: 4px; }
-.tip .r { display: flex; align-items: center; gap: 6px; }
-.tip .r b { font-variant-numeric: tabular-nums; }
-.tip .r .n { color: var(--text-secondary); }
-.empty { color: var(--text-secondary); padding: 24px 0; text-align: center; }
-.tbl-scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-th { text-align: left; color: var(--text-secondary); font-weight: 500; border-bottom: 1px solid var(--axis); padding: 6px 8px; white-space: nowrap; }
-td { border-bottom: 1px solid var(--grid); padding: 6px 8px; white-space: nowrap; }
-td.num, th.num { text-align: right; }
-.toggle { background: none; border: 1px solid var(--border); color: var(--text-secondary); border-radius: 6px;
-  padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; float: right; }
-.foot { color: var(--text-secondary); font-size: 12px; }
-.err { color: var(--critical); }
-@media (max-width: 520px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e8eaed; --mute:#9aa0a6; --good:#3fb950; --bad:#f85149; --warn:#d29922; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --text:#1b1f24; --mute:#5f6368; } }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:960px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:16px; margin:28px 0 10px; }
+  .mute { color:var(--mute); font-size:13px; }
+  .goal { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:8px; padding:12px 14px; margin:16px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .tile b { display:block; font-size:22px; font-variant-numeric:tabular-nums; }
+  .tile span { color:var(--mute); font-size:12px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; font-size:13px; }
+  th,td { padding:7px 9px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; }
+  th:first-child,td:first-child { text-align:left; } th { color:var(--mute); font-weight:600; }
+  .ok { color:var(--good); } .no { color:var(--bad); }
+  .verdict { font-weight:700; font-size:18px; }
 </style>
 </head>
 <body>
-<div class="viz-root">
-<div class="wrap">
-  <h1 id="title">AI Trading Bot <span class="badge">Paper trading · fake money</span></h1>
-  <p class="sub" id="subtitle">Loading…</p>
+<main>
+  <h1>FX &amp; Metals Bot</h1>
+  <div class="mute">9 instruments: EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, EURGBP, GBPJPY, gold (XAUUSD), silver (XAGUSD). Testing only. No real money until the 36-month test passes.</div>
+  <div class="goal" id="goal">Loading the latest test…</div>
+  <div class="verdict" id="verdict"></div>
 
-  <div class="card" id="test-progress">
-    <h2>1-month test progress</h2>
-    <div id="progress-text" class="acct-note"></div>
-    <div class="progress"><div id="progress-bar" style="width:0%"></div></div>
-    <div class="milestones" id="milestones"></div>
-  </div>
+  <h2>Risk first</h2>
+  <div class="grid" id="risk"></div>
 
-  <div class="grid2" id="accounts"></div>
+  <h2>Results</h2>
+  <div class="grid" id="results"></div>
 
-  <div class="card" id="equity-chart">
-    <button class="toggle" id="chart-toggle" type="button">Show as table</button>
-    <h2>Account balance over time</h2>
-    <div class="legend" id="legend"></div>
-    <div class="chart-wrap" id="chart"></div>
-    <div id="chart-table" hidden></div>
-  </div>
+  <h2>Stop lines (abandon if any is hit)</h2>
+  <table id="abort"><tr><td>—</td></tr></table>
 
-  <div class="card" id="open-positions">
-    <h2>Open positions</h2>
-    <div class="tbl-scroll" id="positions"></div>
-  </div>
+  <h2>Test vs expectation</h2>
+  <table id="valid"><tr><td>—</td></tr></table>
 
-  <div class="card" id="closed-trades">
-    <select class="toggle" id="trade-filter" aria-label="Filter trades by account"><option value="">All accounts</option></select>
-    <h2>Closed trades</h2>
-    <div class="tbl-scroll" id="trades"></div>
-  </div>
+  <h2>Per instrument</h2>
+  <table id="funnel"><tr><td>—</td></tr></table>
 
-  <p class="foot" id="foot"></p>
-</div>
-</div>
-
+  <p class="mute" id="stamp"></p>
+</main>
 <script>
-(function () {
-  const ACCOUNTS = [
-    { id: "ai", name: "Crypto · AI filter on", short: "Crypto AI", note: "BTC/ETH/SOL, buys and short-sells; skips trades the AI rates below 50%", color: "--series-1" },
-    { id: "base", name: "Crypto · no AI filter", short: "Crypto base", note: "Same strategies, takes every signal (comparison)", color: "--series-2" },
-    { id: "gold_ai", name: "Gold · trend engine", short: "Gold engine", note: "Gold on 4-hour candles: buys uptrends and breakouts, stop-loss on every trade", color: "--series-3" },
-    { id: "gold_friend", name: "Gold · friend's style", short: "Gold friend", note: "Sell only, keeps adding, no loss limit (comparison)", color: "--series-4" },
-  ];
-  const TEST_DAYS = 31;
-  const REFRESH_MS = 5 * 60 * 1000;
-  const css = (v) => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim();
-  const el = (tag, attrs = {}, text) => {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  };
-  const svgEl = (tag, attrs = {}) => {
-    const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-    return e;
-  };
-  const money = (x) => "$" + x.toFixed(2);
-  const pct = (x) => (x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%";
-  const signClass = (x) => (x > 0 ? "pos" : x < 0 ? "neg" : "");
-  const fmtTime = (iso) => {
-    const d = new Date(iso);
-    return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  };
-  const fmtDate = (d) => d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-
-  // On GitHub Pages, read the bot's latest saved files straight from the repo,
-  // so the page is always current without republishing the site.
-  const DATA = location.hostname.endsWith("github.io")
-    ? "https://raw.githubusercontent.com/TheTechGuyDev/ai-trading-bot/main/"
-    : "";
-  let state = {};
-
-  async function load() {
-    const bust = "?t=" + Date.now();
-    const out = {};
-    await Promise.all(ACCOUNTS.map(async (a) => {
-      const r = await fetch(DATA + "state/paper_" + a.id + ".json" + bust, { cache: "no-store" });
-      if (!r.ok) throw new Error("could not load " + a.id + " account (" + r.status + ")");
-      out[a.id] = await r.json();
-    }));
-    try {
-      const m = await fetch(DATA + "models/filter_meta.json" + bust, { cache: "no-store" });
-      out.meta = m.ok ? await m.json() : null;
-    } catch (e) { out.meta = null; }
-    return out;
-  }
-
-  function stats(s) {
-    const eq = s.equity_log.map(([t, v]) => ({ t: new Date(t), v }));
-    const last = eq.length ? eq[eq.length - 1].v : s.starting_cash;
-    let peak = s.starting_cash, maxDd = 0;
-    for (const p of eq) { peak = Math.max(peak, p.v); maxDd = Math.min(maxDd, p.v / peak - 1); }
-    const wins = s.trades.filter((t) => t.pnl > 0).length;
-    return { eq, last, ret: last / s.starting_cash - 1, maxDd, n: s.trades.length, wins,
-             winRate: s.trades.length ? wins / s.trades.length : null };
-  }
-
-  function renderHeader() {
-    const any = state.ai;
-    const started = new Date(any.started_at);
-    const lastBar = any.last_processed ? new Date(new Date(any.last_processed).getTime() + 4 * 3600e3) : null;
-    document.getElementById("subtitle").textContent =
-      "Crypto: BTC, ETH, SOL on 4-hour candles · Gold: hourly · started with $" + any.starting_cash.toFixed(2) + " each · " +
-      (lastBar ? "last candle closed " + fmtTime(lastBar.toISOString()) : "waiting for first candle");
-
-    const now = new Date();
-    const day = Math.min(TEST_DAYS, Math.max(0, (now - started) / 864e5));
-    document.getElementById("progress-bar").style.width = (100 * day / TEST_DAYS).toFixed(1) + "%";
-    document.getElementById("progress-text").textContent =
-      "Day " + Math.max(1, Math.ceil(day)) + " of " + TEST_DAYS + (day >= TEST_DAYS ? " · test complete, ready for review" : "");
-    const ms = document.getElementById("milestones");
-    ms.replaceChildren();
-    const add = (label, d) => ms.appendChild(el("span", {}, label + ": " + fmtDate(d)));
-    add("Started", started);
-    add("Week 2: shorts + gold added", new Date(started.getTime() + 7 * 864e5));
-    add("Week 3: small real-money step", new Date(started.getTime() + 14 * 864e5));
-    add("Month-end go / no-go", new Date(started.getTime() + 30 * 864e5));
-  }
-
-  function tile(label, value, cls = "", big = false, attrs = {}) {
-    const t = el("div", { class: "tile" });
-    t.appendChild(el("div", { class: "lbl" }, label));
-    const v = el("div", { class: "val " + cls + (big ? " big" : ""), ...attrs }, value);
-    t.appendChild(v);
-    return t;
-  }
-
-  function renderAccounts() {
-    const box = document.getElementById("accounts");
-    box.replaceChildren();
-    for (const a of ACCOUNTS) {
-      const s = state[a.id], st = stats(s);
-      const card = el("div", { class: "card", id: "account-" + a.id });
-      const head = el("div", { class: "acct-head" });
-      const key = el("span", { class: "key" }); key.style.background = css(a.color);
-      head.append(key, el("span", { class: "acct-name" }, a.name));
-      card.append(head, el("div", { class: "acct-note", style: "margin:-8px 0 12px" }, a.note));
-      const tiles = el("div", { class: "tiles" });
-      tiles.append(
-        tile("Balance", money(st.last), "", true),
-        tile("Return", pct(st.ret), signClass(st.ret), true),
-        tile("Worst drop", (100 * st.maxDd).toFixed(2) + "%", st.maxDd < 0 ? "neg" : ""),
-        tile("Closed trades", String(st.n)),
-        tile("Win rate", st.winRate === null ? "–" : (100 * st.winRate).toFixed(0) + "% (" + st.wins + "/" + st.n + ")"),
-        tile("Open positions", String(Object.keys(s.positions || s.baskets || {}).length)),
-      );
-      card.appendChild(tiles);
-      const ks = el("div", { style: "margin-top:12px" });
-      const status = el("span", { class: "status " + (s.halted ? "neg" : "pos") },
-        s.halted ? "⛔ Kill switch triggered" : "✓ Safety limits OK");
-      ks.appendChild(status);
-      if (s.halted && s.halt_reason) ks.appendChild(el("div", { class: "acct-note" }, s.halt_reason));
-      card.appendChild(ks);
-      box.appendChild(card);
-    }
-  }
-
-  function renderChart() {
-    const box = document.getElementById("chart");
-    const legend = document.getElementById("legend");
-    box.replaceChildren(); legend.replaceChildren();
-    const series = ACCOUNTS.map((a) => ({ ...a, pts: stats(state[a.id]).eq, col: css(a.color) }));
-    for (const s of series) {
-      const it = el("span");
-      const k = el("span", { class: "key" }); k.style.background = s.col;
-      it.append(k, document.createTextNode(s.name));
-      legend.appendChild(it);
-    }
-    const n = Math.max(...series.map((s) => s.pts.length));
-    if (n < 2) {
-      box.appendChild(el("div", { class: "empty" },
-        "The chart fills in as 4-hour candles close (every 4 hours). Both accounts are at $" +
-        state.ai.starting_cash.toFixed(2) + " so far."));
-      renderChartTable(series);
-      return;
-    }
-    const W = box.clientWidth || 800, H = 280, m = { l: 52, r: 128, t: 12, b: 28 };
-    const all = series.flatMap((s) => s.pts);
-    const start = state.ai.starting_cash;
-    let lo = Math.min(start, ...all.map((p) => p.v)), hi = Math.max(start, ...all.map((p) => p.v));
-    const pad = Math.max((hi - lo) * 0.15, start * 0.01); lo -= pad; hi += pad;
-    const t0 = Math.min(...all.map((p) => +p.t)), t1 = Math.max(...all.map((p) => +p.t));
-    const x = (t) => m.l + (W - m.l - m.r) * ((+t - t0) / Math.max(1, t1 - t0));
-    const y = (v) => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo));
-    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img",
-      "aria-label": "Balance of both paper accounts over time" });
-
-    const ticks = 4;
-    for (let i = 0; i <= ticks; i++) {
-      const v = lo + (hi - lo) * i / ticks;
-      svg.appendChild(svgEl("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: css("--grid"), "stroke-width": 1 }));
-      const tx = svgEl("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: css("--text-secondary") });
-      tx.textContent = "$" + v.toFixed(2); svg.appendChild(tx);
-    }
-    // starting balance reference
-    svg.appendChild(svgEl("line", { x1: m.l, x2: W - m.r, y1: y(start), y2: y(start), stroke: css("--axis"),
-      "stroke-width": 1, "stroke-dasharray": "4 4" }));
-    const ref = svgEl("text", { x: m.l + 4, y: y(start) - 4, "font-size": 11, fill: css("--text-secondary"),
-      stroke: css("--surface-1"), "stroke-width": 4, "paint-order": "stroke" });
-    ref.textContent = "start $" + start.toFixed(2);
-    // x ticks
-    const xt = Math.min(6, Math.max(2, Math.floor((W - m.l - m.r) / 120)));
-    for (let i = 0; i <= xt; i++) {
-      const t = t0 + (t1 - t0) * i / xt;
-      const tx = svgEl("text", { x: x(t), y: H - 8, "text-anchor": i === 0 ? "start" : i === xt ? "end" : "middle",
-        "font-size": 11, fill: css("--text-secondary") });
-      tx.textContent = new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-      svg.appendChild(tx);
-    }
-    // lines + end labels (nudged apart if close)
-    const ends = [];
-    for (const s of series) {
-      if (!s.pts.length) continue;
-      const d = s.pts.map((p, i) => (i ? "L" : "M") + x(p.t).toFixed(1) + "," + y(p.v).toFixed(1)).join("");
-      svg.appendChild(svgEl("path", { d, fill: "none", stroke: s.col, "stroke-width": 2, "stroke-linejoin": "round" }));
-      const lp = s.pts[s.pts.length - 1];
-      ends.push({ s, yy: y(lp.v), v: lp.v, xx: x(lp.t) });
-    }
-    svg.appendChild(ref);
-    ends.sort((a, b) => a.yy - b.yy);
-    for (let i = 1; i < ends.length; i++) if (ends[i].yy - ends[i - 1].yy < 14) ends[i].yy = ends[i - 1].yy + 14;
-    for (const e of ends) {
-      const tx = svgEl("text", { x: e.xx + 6, y: e.yy + 4, "font-size": 11, fill: css("--text-primary") });
-      tx.textContent = e.s.short + " $" + e.v.toFixed(2);
-      svg.appendChild(tx);
-    }
-    // crosshair + tooltip
-    const cross = svgEl("line", { y1: m.t, y2: H - m.b, stroke: css("--axis"), "stroke-width": 1, visibility: "hidden" });
-    svg.appendChild(cross);
-    const dots = series.map((s) => { const c = svgEl("circle", { r: 4, fill: s.col, stroke: css("--surface-1"),
-      "stroke-width": 2, visibility: "hidden" }); svg.appendChild(c); return c; });
-    const hit = svgEl("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", tabindex: 0 });
-    svg.appendChild(hit);
-    box.appendChild(svg);
-    const tip = el("div", { class: "tip" }); box.appendChild(tip);
-    const times = [...new Set(all.map((p) => +p.t))].sort((a, b) => a - b);
-    let idx = times.length - 1;
-    const show = (ti) => {
-      const t = times[ti], cx = x(t);
-      cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
-      tip.replaceChildren(el("div", { class: "t" }, fmtTime(new Date(t).toISOString())));
-      series.forEach((s, i) => {
-        const p = s.pts.find((q) => +q.t === t);
-        if (!p) { dots[i].setAttribute("visibility", "hidden"); return; }
-        dots[i].setAttribute("cx", cx); dots[i].setAttribute("cy", y(p.v)); dots[i].setAttribute("visibility", "visible");
-        const r = el("div", { class: "r" });
-        const k = el("span", { class: "key" }); k.style.background = s.col;
-        r.append(k, el("b", {}, money(p.v) + " (" + pct(p.v / start - 1) + ")"), el("span", { class: "n" }, s.name));
-        tip.appendChild(r);
-      });
-      tip.style.display = "block";
-      const bw = box.clientWidth, tw = tip.offsetWidth;
-      const left = Math.min(Math.max(0, cx * bw / W + 12), bw - tw);
-      tip.style.left = left + "px"; tip.style.top = "8px";
-    };
-    const hide = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden");
-      dots.forEach((d) => d.setAttribute("visibility", "hidden")); };
-    hit.addEventListener("pointermove", (ev) => {
-      const r = svg.getBoundingClientRect();
-      const px = (ev.clientX - r.left) * W / r.width;
-      const tt = t0 + (px - m.l) / (W - m.l - m.r) * (t1 - t0);
-      let best = 0; for (let i = 1; i < times.length; i++) if (Math.abs(times[i] - tt) < Math.abs(times[best] - tt)) best = i;
-      idx = best; show(idx);
-    });
-    hit.addEventListener("pointerleave", hide);
-    hit.addEventListener("focus", () => show(idx));
-    hit.addEventListener("blur", hide);
-    hit.addEventListener("keydown", (ev) => {
-      if (ev.key === "ArrowLeft") { idx = Math.max(0, idx - 1); show(idx); ev.preventDefault(); }
-      if (ev.key === "ArrowRight") { idx = Math.min(times.length - 1, idx + 1); show(idx); ev.preventDefault(); }
-    });
-    renderChartTable(series);
-  }
-
-  function table(headers, rows, numCols = []) {
-    const t = el("table");
-    const thead = el("thead"), tr = el("tr");
-    headers.forEach((h, i) => tr.appendChild(el("th", numCols.includes(i) ? { class: "num" } : {}, h)));
-    thead.appendChild(tr); t.appendChild(thead);
-    const tb = el("tbody");
-    for (const r of rows) {
-      const row = el("tr");
-      r.forEach((c, i) => {
-        const td = el("td", numCols.includes(i) ? { class: "num" } : {});
-        if (c && typeof c === "object") { td.textContent = c.text; if (c.cls) td.className += " " + c.cls; }
-        else td.textContent = c;
-        row.appendChild(td);
-      });
-      tb.appendChild(row);
-    }
-    t.appendChild(tb);
-    return t;
-  }
-
-  function renderChartTable(series) {
-    const box = document.getElementById("chart-table");
-    const times = [...new Set(series.flatMap((s) => s.pts.map((p) => +p.t)))].sort((a, b) => b - a);
-    const rows = times.map((t) => [fmtTime(new Date(t).toISOString()),
-      ...series.map((s) => { const p = s.pts.find((q) => +q.t === t); return p ? money(p.v) : "–"; })]);
-    box.replaceChildren(rows.length ? table(["Time", ...series.map((s) => s.name)], rows, [1, 2])
-                                    : el("div", { class: "empty" }, "No data yet."));
-  }
-
-  function renderPositions() {
-    const rows = [];
-    for (const a of ACCOUNTS) {
-      const s = state[a.id];
-      for (const [sym, p] of Object.entries(s.positions || {})) {
-        const px = s.last_price[sym] ?? p.entry_price;
-        const d = p.side === "short" ? -1 : 1;
-        const r = d * (px / p.entry_price - 1);
-        rows.push([a.name, sym === "PAXG-USD" ? "Gold" : sym, d === 1 ? "Buy" : "Sell (short)", p.strategy, fmtTime(p.entry_time), "$" + p.entry_price.toFixed(4),
-          "$" + px.toFixed(4), "$" + p.stop.toFixed(4), money(p.qty * p.entry_price), { text: pct(r), cls: signClass(r) }]);
-      }
-      for (const [sym, b] of Object.entries(s.baskets || {})) {
-        const px = s.last_price[sym] ?? b.layers[0][0];
-        const d = b.side === "short" ? -1 : 1;
-        const qty = b.layers.reduce((x, l) => x + l[1], 0);
-        const avg = b.avg ?? b.layers.reduce((x, l) => x + l[0] * l[1], 0) / qty;
-        const r = d * (px / avg - 1);
-        rows.push([a.name, "Gold", d === 1 ? "Buy" : "Sell", "basket ×" + b.layers.length, fmtTime(b.opened), "$" + avg.toFixed(2),
-          "$" + px.toFixed(2), b.stop && Math.abs(b.stop / avg - 1) < 0.5 ? "$" + b.stop.toFixed(2) : "none", money(qty * avg), { text: pct(r), cls: signClass(r) }]);
-      }
-    }
-    const box = document.getElementById("positions");
-    box.replaceChildren(rows.length
-      ? table(["Account", "Market", "Direction", "Strategy", "Opened", "Entry", "Now", "Stop / loss limit", "Size", "P&L"], rows, [5, 6, 7, 8, 9])
-      : el("div", { class: "empty" }, "No open positions right now. The bots only trade when their rules see a setup."));
-  }
-
-  let showAllTrades = false;
-  function renderTrades() {
-    const sel = document.getElementById("trade-filter");
-    if (sel.options.length === 1) for (const a of ACCOUNTS) sel.appendChild(el("option", { value: a.id }, a.name));
-    let all = [];
-    for (const a of ACCOUNTS) if (!sel.value || sel.value === a.id)
-      for (const t of state[a.id].trades) all.push({ ...t, account: a.name });
-    all.sort((a, b) => b.exit_time.localeCompare(a.exit_time));
-    const total = all.length;
-    if (!showAllTrades) all = all.slice(0, 25);
-    const reasons = { stop: "Stop-loss", take_profit: "Take-profit", signal: "Exit signal", time: "Time limit",
-                      profit: "Profit target", loss_limit: "Loss limit" };
-    const rows = all.map((t) => [t.account, t.layers || t.symbol === "PAXG-USD" ? "Gold" : t.symbol,
-      t.side === "short" ? "Sell (short)" : "Buy", t.layers ? "basket ×" + t.layers : t.strategy,
-      fmtTime(t.entry_time), fmtTime(t.exit_time),
-      { text: pct(t["return"]), cls: signClass(t.pnl) }, { text: (t.pnl >= 0 ? "+$" : "-$") + Math.abs(t.pnl).toFixed(4), cls: signClass(t.pnl) },
-      t.exit_reason === "stop" && t.pnl > 0 ? "Trailing stop (profit locked)" : (reasons[t.exit_reason] || t.exit_reason)]);
-    const box = document.getElementById("trades");
-    box.replaceChildren(rows.length
-      ? table(["Account", "Market", "Direction", "Strategy", "Opened", "Closed", "Return", "P&L", "Why it closed"], rows, [6, 7])
-      : el("div", { class: "empty" }, "No closed trades yet."));
-    if (total > 25) {
-      const btn = el("button", { class: "toggle", type: "button", style: "float:none;margin-top:12px" },
-        showAllTrades ? "Show latest 25" : "Show all " + total + " trades");
-      btn.addEventListener("click", () => { showAllTrades = !showAllTrades; renderTrades(); });
-      box.appendChild(btn);
-    }
-  }
-
-  function renderFoot() {
-    const meta = state.meta;
-    document.getElementById("foot").textContent =
-      "Data: the bots' saved state in this repository, updated by GitHub Actions about every 5 minutes. This page re-checks every 5 minutes. " +
-      (meta ? "Crypto AI filter last trained on " + meta.trained_on_trades + " historical trades. " : "") +
-      "Fees, slippage and short-selling funding costs are included. Gold prices come from PAXG, a gold-backed token that tracks XAU/USD. " +
-      "Paper results do not guarantee live results.";
-  }
-
-  function renderAll() {
-    renderHeader(); renderAccounts(); renderChart(); renderPositions(); renderTrades(); renderFoot();
-  }
-
-  async function refresh() {
-    try { state = await load(); renderAll(); }
-    catch (e) {
-      document.getElementById("subtitle").replaceChildren(el("span", { class: "err" }, "Couldn't load the bot's data: " + e.message));
-    }
-  }
-
-  document.getElementById("trade-filter").addEventListener("change", () => renderTrades());
-  document.getElementById("chart-toggle").addEventListener("click", (ev) => {
-    const tbl = document.getElementById("chart-table"), ch = document.getElementById("chart");
-    const showTable = tbl.hidden;
-    tbl.hidden = !showTable; ch.hidden = showTable;
-    ev.currentTarget.textContent = showTable ? "Show as chart" : "Show as table";
-  });
-  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => state.ai && renderChart(), 150); });
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => state.ai && renderAll());
-  refresh();
-  setInterval(refresh, REFRESH_MS);
-})();
+const SRC = "https://raw.githubusercontent.com/TheTechGuyDev/ai-trading-bot/main/fx/reports/backtest.json";
+const pct = v => v == null ? "—" : (v > 0 ? "+" : "") + Number(v).toFixed(1) + "%";
+const tile = (k, v, cls="") => `<div class="tile"><b class="${cls}">${v}</b><span>${k}</span></div>`;
+fetch(SRC + "?t=" + Date.now()).then(r => { if (!r.ok) throw 0; return r.json(); }).then(r => {
+  const m = r.full.metrics;
+  const gap = (25 - (m["mean_week_%"] || 0)).toFixed(1);
+  document.getElementById("goal").innerHTML =
+    `<b>Goal check:</b> average week ${pct(m["mean_week_%"])}, middle week ${pct(m["median_week_%"])}, winning weeks ${pct(m["green_weeks_%"])} · goal 25–30% every week · gap ${gap} points a week.`;
+  const bad = r.ABANDON;
+  document.getElementById("verdict").innerHTML = bad
+    ? `<span class="no">Verdict: a stop line was hit. Do not go live.</span>`
+    : `<span class="ok">Verdict: no stop line hit.</span>`;
+  document.getElementById("risk").innerHTML =
+    tile("Worst week", pct(m["worst_week_%"]), m["worst_week_%"] < 0 ? "no" : "ok") +
+    tile("Worst drawdown", pct(m["max_drawdown_%"]), "no") +
+    tile("Weeks below −8%", m["weeks_below_-8%"] ?? "—");
+  document.getElementById("results").innerHTML =
+    tile("Average week", pct(m["mean_week_%"])) + tile("Middle week", pct(m["median_week_%"])) +
+    tile("Winning weeks", pct(m["green_weeks_%"])) + tile("Weeks at +25%", pct(m["weeks_at_25%_or_better_%"])) +
+    tile("Net R per trade", m.avg_R ?? "—") + tile("Trades", m.trades ?? "—") + tile("Total return", pct(m["total_return_%"]));
+  document.getElementById("abort").innerHTML = "<tr><th>Stop line</th><th>Status</th></tr>" +
+    Object.entries(r.abort_lines).map(([k, v]) => `<tr><td>${k}</td><td class="${v ? "no" : "ok"}">${v ? "HIT" : "ok"}</td></tr>`).join("");
+  document.getElementById("valid").innerHTML = "<tr><th>Measure</th><th>Test</th><th>Expected</th></tr>" +
+    Object.entries(r.validation).map(([k, v]) => Array.isArray(v) ? `<tr><td>${k}</td><td>${v[0] ?? "—"}</td><td>${v[1]}</td></tr>`
+      : `<tr><td>${k}</td><td class="${v ? "ok" : "no"}" colspan="2">${v ? "yes" : "no"}</td></tr>`).join("");
+  document.getElementById("funnel").innerHTML = "<tr><th>Instrument</th><th>Setups</th><th>Passed score</th><th>Armed</th><th>Filled</th></tr>" +
+    r.funnel.map(f => `<tr><td>${f.pair}</td><td>${f.setups_detected}</td><td>${f.passing_score_floor}</td><td>${f.armed}</td><td>${f.entries_filled}</td></tr>`).join("");
+  document.getElementById("stamp").textContent = `Test period ${r.period[0].slice(0,10)} to ${r.period[1].slice(0,10)}. All figures after costs.`;
+}).catch(() => { document.getElementById("goal").textContent = "The 36-month test is still running. Results appear here when it finishes."; });
 </script>
 </body>
 </html>

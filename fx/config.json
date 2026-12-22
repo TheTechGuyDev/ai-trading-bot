@@ -63,6 +63,38 @@
       "affinity": [
         "london"
       ]
+    },
+    "XAUUSD": {
+      "class": "commodity",
+      "affinity": [
+        "london",
+        "ny"
+      ],
+      "pip": 0.5,
+      "point_scale": 1000,
+      "contract_size": 100,
+      "max_spread_pips": 1.5,
+      "raw_max_spread_pips": 0.8,
+      "price_range": [
+        1000,
+        10000
+      ]
+    },
+    "XAGUSD": {
+      "class": "commodity",
+      "affinity": [
+        "london",
+        "ny"
+      ],
+      "pip": 0.01,
+      "point_scale": 1000,
+      "contract_size": 5000,
+      "max_spread_pips": 4.0,
+      "raw_max_spread_pips": 3.0,
+      "price_range": [
+        10,
+        200
+      ]
     }
   },
   "sessions": {
@@ -273,5 +305,6 @@
       "max_drawdown_worse_than_%": -20,
       "tp1_rate_below_%": 25
     }
-  }
+  },
+  "_symbols_doc": "Commodities use a normalised pip (gold 0.50, silver 0.01) so their typical daily range in pips (~80-120) matches the FX majors and every pip-based rule applies unchanged. Set once from instrument volatility, not from backtest results."
 }

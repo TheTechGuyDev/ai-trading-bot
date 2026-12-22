@@ -3,7 +3,7 @@ name: Publish dashboard
 on:
   push:
     branches: [main]
-    paths: ["index.html", ".github/workflows/pages.yml"]
+    paths: ["index.html", "fx/reports/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Collect site files
-        run: mkdir _site && cp index.html .nojekyll _site/
+        run: mkdir _site && cp index.html .nojekyll _site/ && mkdir -p _site/fx && (cp -r fx/reports _site/fx/ || true)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 from .structure import pip_size
+from .instruments import contract_size
 
 
 def is_cent(cfg: dict, account_currency: str | None = None) -> bool:
@@ -16,7 +17,7 @@ def pip_value_per_lot(symbol: str, quote_to_account: float, cfg: dict, cent: boo
     """Account-currency value of one pip for one lot. Cent accounts: a lot is contract/divisor
     units and money is counted in cents, so the divisor switches automatically."""
     sz = cfg["sizing"]
-    units = sz["contract_size"] / (sz["cent_divisor"] if cent else 1)
+    units = contract_size(symbol, cfg) / (sz["cent_divisor"] if cent else 1)
     money_scale = 100.0 if cent else 1.0
     return units * pip_size(symbol) * quote_to_account * money_scale
 

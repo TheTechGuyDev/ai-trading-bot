@@ -173,6 +173,7 @@ def metrics(eng: Engine, deposit: float) -> dict:
                     "avg_trades_per_week": round(wk.executions.mean(), 2), "longest_red_week_streak": best_red,
                     "worst_week_%": round(r.min(), 2), "best_week_%": round(r.max(), 2), "median_week_%": round(r.median(), 2),
                     "mean_week_%": round(r.mean(), 2),
+                    "weeks_below_-8%": int((r < -8).sum()),
                     "weeks_hitting_25%": int((r >= 25).sum()),
                     "weeks_at_25%_or_better_%": round(100 * (r >= 25).mean(), 1),
                     "weeks_25%_primaries_only_no_recovery_%": round(100 * ((r >= 25) & (wk.recovery_steps_used == 0)).mean(), 1),

@@ -5,8 +5,7 @@ import numpy as np
 import pandas as pd
 
 
-def pip_size(symbol: str) -> float:
-    return 0.01 if symbol.endswith("JPY") else 0.0001
+from .instruments import pip_size  # noqa: E402,F401  (per-instrument, incl. commodities)
 
 
 def atr(df: pd.DataFrame, period: int) -> pd.Series:

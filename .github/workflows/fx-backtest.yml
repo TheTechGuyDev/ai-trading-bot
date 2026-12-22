@@ -1,6 +1,6 @@
 name: FX backtest (chunked download + contract backtest)
 
-# 7 pairs x 3 yearly chunks download in parallel on GitHub's servers (direct access to the
+# 9 instruments x 3 yearly chunks download in parallel on GitHub's servers (direct access to the
 # Dukascopy feed). Each chunk keeps its progress in the Actions cache even if it stops early,
 # and fails loudly if any day is missing: the backtest never runs on truncated history.
 on:
@@ -28,9 +28,9 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 21
+      max-parallel: 27
       matrix:
-        symbol: [EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, EURGBP, GBPJPY]
+        symbol: [EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, EURGBP, GBPJPY, XAUUSD, XAGUSD]
         chunk:
           - {start: "2023-12-01", end: "2024-12-01"}
           - {start: "2024-12-01", end: "2025-12-01"}
