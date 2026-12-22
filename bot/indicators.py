@@ -54,6 +54,8 @@ def add_all(df: pd.DataFrame, bars_per_day: int = 24) -> pd.DataFrame:
     df["bb_width"] = (df.bb_up - df.bb_lo) / mid
     df["dc_high55"] = df.high.rolling(55).max().shift(1)
     df["dc_low20"] = df.low.rolling(20).min().shift(1)
+    df["dc_low55"] = df.low.rolling(55).min().shift(1)
+    df["dc_high20"] = df.high.rolling(20).max().shift(1)
     df["vol_ratio"] = df.volume / df.volume.rolling(20).mean()
     df["sma_trend"] = c.rolling(50 * bars_per_day).mean()  # 50-day trend; SMA so live and backtest values match exactly
     for n in (1, 6, 24, 72):

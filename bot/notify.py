@@ -15,7 +15,7 @@ import sys
 
 import requests
 
-ACCOUNT_LABEL = {"ai": "AI filter on", "base": "No AI filter"}
+ACCOUNT_LABEL = {"ai": "Crypto · AI filter on", "base": "Crypto · no AI filter"}
 REASONS = {"stop": "Stop-loss", "take_profit": "Take-profit", "signal": "Exit signal", "time": "Time limit"}
 
 
@@ -51,7 +51,8 @@ def _price(x: float) -> str:
 
 def open_msg(account: str, sym: str, p: dict, equity: float) -> str:
     stop_pct = 100 * (p["stop"] / p["entry_price"] - 1)
-    return (f"🟢 <b>BUY {html.escape(sym)}</b>  ·  paper, {ACCOUNT_LABEL.get(account, account)}\n"
+    head = "🔻 <b>SELL (short) " if p.get("side") == "short" else "🟢 <b>BUY "
+    return (f"{head}{html.escape(sym)}</b>  ·  paper, {ACCOUNT_LABEL.get(account, account)}\n"
             f"Strategy: {html.escape(p['strategy'])}\n"
             f"Entry: {_price(p['entry_price'])}  ·  size {_money(p['qty'] * p['entry_price'])}\n"
             f"Stop-loss: {_price(p['stop'])} ({stop_pct:+.1f}%)\n"
@@ -62,7 +63,8 @@ def close_msg(account: str, t: dict, equity: float) -> str:
     win = t["pnl"] > 0
     reason = "Trailing stop (profit locked)" if t["exit_reason"] == "stop" and win else REASONS.get(t["exit_reason"], t["exit_reason"])
     icon = "✅" if win else "🔴"
-    return (f"{icon} <b>SELL {html.escape(t['symbol'])}</b>  ·  paper, {ACCOUNT_LABEL.get(account, account)}\n"
+    action = "BUY BACK (close short)" if t.get("side") == "short" else "SELL"
+    return (f"{icon} <b>{action} {html.escape(t['symbol'])}</b>  ·  paper, {ACCOUNT_LABEL.get(account, account)}\n"
             f"Result: <b>{100 * t['return']:+.2f}%</b> ({'+' if win else '-'}{_money(abs(t['pnl']))})\n"
             f"Entry {_price(t['entry_price'])} → exit {_price(t['exit_price'])}\n"
             f"Why: {reason}  ·  held {t['bars'] * 4}h\n"
@@ -82,7 +84,7 @@ def trade_events(account: str, before: dict, after: dict, equity: float) -> list
     for t in new_trades:
         # a trade opened and closed inside this run also gets its BUY message
         if t["symbol"] not in before["positions"] and t["entry_time"] > prev_last:
-            p = {"strategy": t["strategy"], "entry_price": t["entry_price"], "qty": t["qty"],
+            p = {"strategy": t["strategy"], "side": t.get("side", "long"), "entry_price": t["entry_price"], "qty": t["qty"],
                  "stop": t["entry_price"]}  # original stop unknown once closed
             msg = open_msg(account, t["symbol"], p, equity).replace(
                 f"Stop-loss: {_price(t['entry_price'])} (+0.0%)\n", "")

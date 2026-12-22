@@ -7,7 +7,9 @@
   "bar_hours": 4,
   "strategies": [
     "trend",
-    "breakout"
+    "breakout",
+    "trend_short",
+    "breakdown"
   ],
   "starting_cash": 20.0,
   "fee_rate": 0.001,
@@ -23,5 +25,6 @@
   "ml_filter": {
     "enabled": true,
     "threshold": 0.5
-  }
+  },
+  "funding_rate_8h": 0.0001
 }

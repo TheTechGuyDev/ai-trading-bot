@@ -10,7 +10,7 @@
   --page: #f9f9f9; --surface-1: #ffffff;
   --text-primary: #191919; --text-secondary: #666666;
   --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
-  --series-1: #257de0; --series-2: #f47230;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
   --good-text: #006c10; --critical: #dc3c3d; --warning: #fbb315;
 }
 @media (prefers-color-scheme: dark) {
@@ -19,7 +19,7 @@
     --page: #0b0b0b; --surface-1: #191919;
     --text-primary: #efefef; --text-secondary: #9c9c9c;
     --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
-    --series-1: #338ced; --series-2: #e76624;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
     --good-text: #53c556; --critical: #eb6263;
   }
 }
@@ -78,7 +78,7 @@ td.num, th.num { text-align: right; }
   <p class="sub" id="subtitle">Loading…</p>
 
   <div class="card" id="test-progress">
-    <h2>2-week test progress</h2>
+    <h2>1-month test progress</h2>
     <div id="progress-text" class="acct-note"></div>
     <div class="progress"><div id="progress-bar" style="width:0%"></div></div>
     <div class="milestones" id="milestones"></div>
@@ -100,6 +100,7 @@ td.num, th.num { text-align: right; }
   </div>
 
   <div class="card" id="closed-trades">
+    <select class="toggle" id="trade-filter" aria-label="Filter trades by account"><option value="">All accounts</option></select>
     <h2>Closed trades</h2>
     <div class="tbl-scroll" id="trades"></div>
   </div>
@@ -111,10 +112,12 @@ td.num, th.num { text-align: right; }
 <script>
 (function () {
   const ACCOUNTS = [
-    { id: "ai", name: "AI filter on", note: "Skips trades the AI rates below 50%", color: "--series-1" },
-    { id: "base", name: "No AI filter", note: "Baseline: takes every strategy signal", color: "--series-2" },
+    { id: "ai", name: "Crypto · AI filter on", short: "Crypto AI", note: "BTC/ETH/SOL, buys and short-sells; skips trades the AI rates below 50%", color: "--series-1" },
+    { id: "base", name: "Crypto · no AI filter", short: "Crypto base", note: "Same strategies, takes every signal (comparison)", color: "--series-2" },
+    { id: "gold_safe", name: "Gold · safe basket", short: "Gold safe", note: "Follows gold's 50-day trend, max 3 trades, 4% loss limit", color: "--series-3" },
+    { id: "gold_friend", name: "Gold · friend's style", short: "Gold friend", note: "Sell only, keeps adding, no loss limit (comparison)", color: "--series-4" },
   ];
-  const TEST_DAYS = 14;
+  const TEST_DAYS = 31;
   const REFRESH_MS = 5 * 60 * 1000;
   const css = (v) => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim();
   const el = (tag, attrs = {}, text) => {
@@ -174,7 +177,7 @@ td.num, th.num { text-align: right; }
     const started = new Date(any.started_at);
     const lastBar = any.last_processed ? new Date(new Date(any.last_processed).getTime() + 4 * 3600e3) : null;
     document.getElementById("subtitle").textContent =
-      "BTC, ETH and SOL on 4-hour candles · started with $" + any.starting_cash.toFixed(2) + " each · " +
+      "Crypto: BTC, ETH, SOL on 4-hour candles · Gold: hourly · started with $" + any.starting_cash.toFixed(2) + " each · " +
       (lastBar ? "last candle closed " + fmtTime(lastBar.toISOString()) : "waiting for first candle");
 
     const now = new Date();
@@ -186,8 +189,9 @@ td.num, th.num { text-align: right; }
     ms.replaceChildren();
     const add = (label, d) => ms.appendChild(el("span", {}, label + ": " + fmtDate(d)));
     add("Started", started);
-    add("Week 1 review", new Date(started.getTime() + 7 * 864e5));
-    add("Week 2 review (go / no-go)", new Date(started.getTime() + 14 * 864e5));
+    add("Week 2: shorts + gold added", new Date(started.getTime() + 7 * 864e5));
+    add("Week 3: small real-money step", new Date(started.getTime() + 14 * 864e5));
+    add("Month-end go / no-go", new Date(started.getTime() + 30 * 864e5));
   }
 
   function tile(label, value, cls = "", big = false, attrs = {}) {
@@ -215,7 +219,7 @@ td.num, th.num { text-align: right; }
         tile("Worst drop", (100 * st.maxDd).toFixed(2) + "%", st.maxDd < 0 ? "neg" : ""),
         tile("Closed trades", String(st.n)),
         tile("Win rate", st.winRate === null ? "–" : (100 * st.winRate).toFixed(0) + "% (" + st.wins + "/" + st.n + ")"),
-        tile("Open positions", String(Object.keys(s.positions).length)),
+        tile("Open positions", String(Object.keys(s.positions || s.baskets || {}).length)),
       );
       card.appendChild(tiles);
       const ks = el("div", { style: "margin-top:12px" });
@@ -247,7 +251,7 @@ td.num, th.num { text-align: right; }
       renderChartTable(series);
       return;
     }
-    const W = box.clientWidth || 800, H = 280, m = { l: 52, r: 96, t: 12, b: 28 };
+    const W = box.clientWidth || 800, H = 280, m = { l: 52, r: 128, t: 12, b: 28 };
     const all = series.flatMap((s) => s.pts);
     const start = state.ai.starting_cash;
     let lo = Math.min(start, ...all.map((p) => p.v)), hi = Math.max(start, ...all.map((p) => p.v));
@@ -294,7 +298,7 @@ td.num, th.num { text-align: right; }
     for (let i = 1; i < ends.length; i++) if (ends[i].yy - ends[i - 1].yy < 14) ends[i].yy = ends[i - 1].yy + 14;
     for (const e of ends) {
       const tx = svgEl("text", { x: e.xx + 6, y: e.yy + 4, "font-size": 11, fill: css("--text-primary") });
-      tx.textContent = e.s.id === "ai" ? "AI $" + e.v.toFixed(2) : "Base $" + e.v.toFixed(2);
+      tx.textContent = e.s.short + " $" + e.v.toFixed(2);
       svg.appendChild(tx);
     }
     // crosshair + tooltip
@@ -378,39 +382,65 @@ td.num, th.num { text-align: right; }
     const rows = [];
     for (const a of ACCOUNTS) {
       const s = state[a.id];
-      for (const [sym, p] of Object.entries(s.positions)) {
+      for (const [sym, p] of Object.entries(s.positions || {})) {
         const px = s.last_price[sym] ?? p.entry_price;
-        const r = px / p.entry_price - 1;
-        rows.push([a.name, sym, p.strategy, fmtTime(p.entry_time), "$" + p.entry_price.toFixed(4),
-          "$" + px.toFixed(4), "$" + p.stop.toFixed(4), money(p.qty * px), { text: pct(r), cls: signClass(r) }]);
+        const d = p.side === "short" ? -1 : 1;
+        const r = d * (px / p.entry_price - 1);
+        rows.push([a.name, sym, d === 1 ? "Buy" : "Sell (short)", p.strategy, fmtTime(p.entry_time), "$" + p.entry_price.toFixed(4),
+          "$" + px.toFixed(4), "$" + p.stop.toFixed(4), money(p.qty * p.entry_price), { text: pct(r), cls: signClass(r) }]);
+      }
+      for (const [sym, b] of Object.entries(s.baskets || {})) {
+        const px = s.last_price[sym] ?? b.layers[0][0];
+        const d = b.side === "short" ? -1 : 1;
+        const qty = b.layers.reduce((x, l) => x + l[1], 0);
+        const avg = b.avg ?? b.layers.reduce((x, l) => x + l[0] * l[1], 0) / qty;
+        const r = d * (px / avg - 1);
+        rows.push([a.name, "Gold", d === 1 ? "Buy" : "Sell", "basket ×" + b.layers.length, fmtTime(b.opened), "$" + avg.toFixed(2),
+          "$" + px.toFixed(2), b.stop && Math.abs(b.stop / avg - 1) < 0.5 ? "$" + b.stop.toFixed(2) : "none", money(qty * avg), { text: pct(r), cls: signClass(r) }]);
       }
     }
     const box = document.getElementById("positions");
     box.replaceChildren(rows.length
-      ? table(["Account", "Coin", "Strategy", "Opened", "Entry", "Now", "Stop-loss", "Value", "P&L"], rows, [4, 5, 6, 7, 8])
-      : el("div", { class: "empty" }, "No open positions. The bot only buys when a trend or breakout signal appears and the 50-day trend is up."));
+      ? table(["Account", "Market", "Direction", "Strategy", "Opened", "Entry", "Now", "Stop / loss limit", "Size", "P&L"], rows, [5, 6, 7, 8, 9])
+      : el("div", { class: "empty" }, "No open positions right now. The bots only trade when their rules see a setup."));
   }
 
+  let showAllTrades = false;
   function renderTrades() {
-    const all = [];
-    for (const a of ACCOUNTS) for (const t of state[a.id].trades) all.push({ ...t, account: a.name });
+    const sel = document.getElementById("trade-filter");
+    if (sel.options.length === 1) for (const a of ACCOUNTS) sel.appendChild(el("option", { value: a.id }, a.name));
+    let all = [];
+    for (const a of ACCOUNTS) if (!sel.value || sel.value === a.id)
+      for (const t of state[a.id].trades) all.push({ ...t, account: a.name });
     all.sort((a, b) => b.exit_time.localeCompare(a.exit_time));
-    const reasons = { stop: "Stop-loss", take_profit: "Take-profit", signal: "Exit signal", time: "Time limit" };
-    const rows = all.map((t) => [t.account, t.symbol, t.strategy, fmtTime(t.entry_time), fmtTime(t.exit_time),
+    const total = all.length;
+    if (!showAllTrades) all = all.slice(0, 25);
+    const reasons = { stop: "Stop-loss", take_profit: "Take-profit", signal: "Exit signal", time: "Time limit",
+                      profit: "Profit target", loss_limit: "Loss limit" };
+    const rows = all.map((t) => [t.account, t.layers ? "Gold" : t.symbol,
+      t.side === "short" ? "Sell (short)" : "Buy", t.layers ? "basket ×" + t.layers : t.strategy,
+      fmtTime(t.entry_time), fmtTime(t.exit_time),
       { text: pct(t["return"]), cls: signClass(t.pnl) }, { text: (t.pnl >= 0 ? "+$" : "-$") + Math.abs(t.pnl).toFixed(4), cls: signClass(t.pnl) },
       t.exit_reason === "stop" && t.pnl > 0 ? "Trailing stop (profit locked)" : (reasons[t.exit_reason] || t.exit_reason)]);
     const box = document.getElementById("trades");
     box.replaceChildren(rows.length
-      ? table(["Account", "Coin", "Strategy", "Opened", "Closed", "Return", "P&L", "Why it closed"], rows, [5, 6])
+      ? table(["Account", "Market", "Direction", "Strategy", "Opened", "Closed", "Return", "P&L", "Why it closed"], rows, [6, 7])
       : el("div", { class: "empty" }, "No closed trades yet."));
+    if (total > 25) {
+      const btn = el("button", { class: "toggle", type: "button", style: "float:none;margin-top:12px" },
+        showAllTrades ? "Show latest 25" : "Show all " + total + " trades");
+      btn.addEventListener("click", () => { showAllTrades = !showAllTrades; renderTrades(); });
+      box.appendChild(btn);
+    }
   }
 
   function renderFoot() {
     const meta = state.meta;
     document.getElementById("foot").textContent =
-      "Data: the bot's saved state in this repository, updated by GitHub Actions every hour. This page re-checks every 5 minutes. " +
-      (meta ? "AI filter last trained on " + meta.trained_on_trades + " historical trades. " : "") +
-      "Fees (0.1%) and slippage (0.05%) are included. Paper results do not guarantee live results.";
+      "Data: the bots' saved state in this repository, updated by GitHub Actions about every 15 minutes. This page re-checks every 5 minutes. " +
+      (meta ? "Crypto AI filter last trained on " + meta.trained_on_trades + " historical trades. " : "") +
+      "Fees, slippage and short-selling funding costs are included. Gold prices come from PAXG, a gold-backed token that tracks XAU/USD. " +
+      "Paper results do not guarantee live results.";
   }
 
   function renderAll() {
@@ -424,6 +454,7 @@ td.num, th.num { text-align: right; }
     }
   }
 
+  document.getElementById("trade-filter").addEventListener("change", () => renderTrades());
   document.getElementById("chart-toggle").addEventListener("click", (ev) => {
     const tbl = document.getElementById("chart-table"), ch = document.getElementById("chart");
     const showTable = tbl.hidden;

@@ -19,6 +19,14 @@ Settings were chosen using 2023–2024 only. 2025–2026 is the out-of-sample te
 
 \*Walk-forward: the AI was trained only on trades before each year it was tested on. Figures are from about 35 trades a year and will vary.
 
+## Version 2 (Dec 22, 2026)
+
+- **Crypto now trades both ways.** It buys in uptrends, as before, and now also short-sells in downtrends (Bybit perpetual futures, 1x, funding costs included). Out-of-sample results with the AI filter: 2025 **+8.1%** (worst drop -4.3%), 2026 **+20.3%** (worst drop -9.6%), while the market fell 17% and 52%.
+- **Gold paper accounts** (`bot/grid.py`, `bot/paper_gold.py`):
+  - *Safe basket*: follows gold's 50-day trend, holds at most 3 trades, and has a 4% loss limit. Settings were chosen on Jun 2025–Feb 2026; on unseen Mar–Dec 2026 it returned **-3.0%**, so it has not earned real money yet.
+  - *Friend's style* (for comparison): sell only, keeps adding trades, no loss limit. It made +290% on Mar–Dec 2026 while gold fell 33%, and would have lost more than the whole account in the 2025 gold rally.
+- Telegram alerts cover crypto opens and closes (long and short). For gold, only loss-limit hits and the kill switch send alerts, because gold trades many times a day.
+
 ## How it works
 
 | Part | File | What it does |

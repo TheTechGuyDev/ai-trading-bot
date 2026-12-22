@@ -4,8 +4,8 @@ Runs on GitHub Actions every hour. Uses live public prices and the same Engine a
 the backtester, with fake money. State lives in state/paper_state.json and is
 committed back to the repo after each run, along with human-readable reports.
 
-Two accounts run side by side on the same prices: "ai" (AI filter on) and
-"base" (filter off), so we can see whether the filter really helps.
+Crypto (long + short): "ai" (AI filter on) and "base" (filter off), so we can see
+whether the filter really helps. Gold: "gold_safe" and "gold_friend" (bot/paper_gold.py).
 
   python -m bot.paper            # process new candles for both accounts
   python -m bot.paper --reset    # start fresh paper accounts
@@ -24,6 +24,7 @@ from .data import drop_unclosed, fetch_candles
 from .engine import Engine, new_state
 from . import notify
 from .ml import load_filter
+from .paper_gold import fetch_gold, step_gold
 
 ROOT = Path(__file__).resolve().parent.parent
 ACCOUNTS = {"ai": True, "base": False}  # account name -> AI filter on?
@@ -130,8 +131,12 @@ def step_account(name: str, use_ml: bool, cfg: dict, frames: dict, reset: bool) 
 def main(argv: list[str]):
     cfg = load_cfg()
     frames = fetch_recent(cfg)
+    reset = "--reset" in argv
     for name, use_ml in ACCOUNTS.items():
-        print(step_account(name, use_ml, cfg, frames, "--reset" in argv))
+        print(step_account(name, use_ml, cfg, frames, reset))
+    # gold accounts: started fresh the first time (or with --reset-gold)
+    for line in step_gold(cfg, fetch_gold(), reset or "--reset-gold" in argv):
+        print(line)
 
 
 if __name__ == "__main__":

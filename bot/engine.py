@@ -48,40 +48,60 @@ class Engine:
         self.s = copy.deepcopy(state) if state else new_state(cfg["starting_cash"])
         self.ml_filter = ml_filter
         self.ml_threshold = cfg.get("ml_filter", {}).get("threshold", 0.5)
+        # funding on perpetual-futures shorts, per bar (default 0.01% per 8h)
+        self.funding_per_bar = cfg.get("funding_rate_8h", 0.0001) * cfg.get("bar_hours", 4) / 8
         self.log_every = log_equity_every
         self._n = 0
 
     # ---------- helpers ----------
+    @staticmethod
+    def _dir(p: dict) -> int:
+        return -1 if p.get("side") == "short" else 1
+
+    def _value(self, p: dict, price: float) -> float:
+        """What a position is worth at `price`. A short (1x, fully collateralised)
+        is its collateral plus its profit: qty*entry + qty*(entry - price)."""
+        if self._dir(p) == 1:
+            return p["qty"] * price
+        return p["qty"] * (2 * p["entry_price"] - price)
+
     def equity(self) -> float:
         s = self.s
-        return s["cash"] + sum(p["qty"] * s["last_price"].get(sym, p["entry_price"]) for sym, p in s["positions"].items())
+        return s["cash"] + sum(self._value(p, s["last_price"].get(sym, p["entry_price"])) - p.get("funding", 0.0)
+                               for sym, p in s["positions"].items())
 
-    def _sell(self, sym: str, price: float, t: str, reason: str):
+    def _close(self, sym: str, price: float, t: str, reason: str):
         s = self.s
         p = s["positions"].pop(sym)
-        fill = price * (1 - self.slip)
-        gross = p["qty"] * fill
-        fee = gross * self.fee
-        s["cash"] += gross - fee
+        d = self._dir(p)
+        fill = price * (1 - d * self.slip)          # long sells lower, short buys back higher
+        proceeds = self._value(p, fill)
+        fee = p["qty"] * fill * self.fee
+        funding = p.get("funding", 0.0)
+        s["cash"] += proceeds - fee - funding
         cost = p["qty"] * p["entry_price"] + p["entry_fee"]
-        pnl = gross - fee - cost
+        pnl = proceeds - fee - cost - funding
         s["trades"].append({
-            "symbol": sym, "strategy": p["strategy"], "entry_time": p["entry_time"], "exit_time": t,
+            "symbol": sym, "strategy": p["strategy"], "side": p.get("side", "long"),
+            "entry_time": p["entry_time"], "exit_time": t,
             "entry_price": p["entry_price"], "exit_price": fill, "qty": p["qty"],
             "pnl": pnl, "return": pnl / cost, "bars": p["bars"], "exit_reason": reason,
             "features": p.get("features"),
         })
 
-    def _buy(self, sym: str, open_price: float, t: str, order: dict):
+    _sell = _close  # backwards-compatible name
+
+    def _open(self, sym: str, open_price: float, t: str, order: dict):
         s = self.s
         strat = BY_NAME[order["strategy"]]
-        fill = open_price * (1 + self.slip)
+        d = -1 if strat.side == "short" else 1
+        fill = open_price * (1 + d * self.slip)     # long buys higher, short sells lower
         atr = order["atr"]
-        stop = fill - strat.stop_atr * atr
-        if stop <= 0 or fill - stop <= 0:
+        stop = fill - d * strat.stop_atr * atr
+        if stop <= 0 or abs(fill - stop) <= 0:
             return
         eq = self.equity()
-        qty_risk = eq * self.risk["risk_per_trade"] / (fill - stop)
+        qty_risk = eq * self.risk["risk_per_trade"] / abs(fill - stop)
         notional = min(qty_risk * fill, eq * self.risk["max_position_fraction"], s["cash"] / (1 + self.fee))
         if notional < self.cfg["min_notional"]:
             s["skipped"]["min_notional"] += 1
@@ -90,11 +110,13 @@ class Engine:
         fee = notional * self.fee
         s["cash"] -= notional + fee
         s["positions"][sym] = {
-            "qty": qty, "entry_price": fill, "entry_time": t, "entry_fee": fee,
-            "stop": stop, "highest": fill, "strategy": strat.name, "bars": 0,
-            "take_profit": fill + strat.take_profit_atr * atr if strat.take_profit_atr else None,
-            "features": order.get("features"),
+            "side": strat.side, "qty": qty, "entry_price": fill, "entry_time": t, "entry_fee": fee,
+            "stop": stop, "highest": fill, "lowest": fill, "strategy": strat.name, "bars": 0,
+            "take_profit": fill + d * strat.take_profit_atr * atr if strat.take_profit_atr else None,
+            "features": order.get("features"), "funding": 0.0,
         }
+
+    _buy = _open  # backwards-compatible name
 
     # ---------- main step ----------
     def step(self, t: str, bars: dict):
@@ -107,10 +129,11 @@ class Engine:
             order = s["pending"].pop(sym, None)
             if not order:
                 continue
-            if order["side"] == "sell" and sym in s["positions"]:
-                self._sell(sym, row["open"], t, order["reason"])
-            elif order["side"] == "buy" and sym not in s["positions"]:
-                self._buy(sym, row["open"], t, order)
+            action = order.get("action") or {"buy": "open", "sell": "close"}[order["side"]]
+            if action == "close" and sym in s["positions"]:
+                self._close(sym, row["open"], t, order["reason"])
+            elif action == "open" and sym not in s["positions"]:
+                self._open(sym, row["open"], t, order)
 
         # 2) intrabar stops / take-profits, then trail the stop using this bar
         for sym, row in bars.items():
@@ -119,15 +142,28 @@ class Engine:
                 continue
             strat = BY_NAME[p["strategy"]]
             p["bars"] += 1
-            if row["low"] <= p["stop"]:
-                self._sell(sym, min(row["open"], p["stop"]), t, "stop")
-                continue
-            if p["take_profit"] and row["high"] >= p["take_profit"]:
-                self._sell(sym, max(row["open"], p["take_profit"]), t, "take_profit")
-                continue
-            p["highest"] = max(p["highest"], row["high"])
-            if strat.trail_atr:
-                p["stop"] = max(p["stop"], p["highest"] - strat.trail_atr * row["atr"])
+            if self._dir(p) == 1:
+                if row["low"] <= p["stop"]:
+                    self._close(sym, min(row["open"], p["stop"]), t, "stop")
+                    continue
+                if p["take_profit"] and row["high"] >= p["take_profit"]:
+                    self._close(sym, max(row["open"], p["take_profit"]), t, "take_profit")
+                    continue
+                p["highest"] = max(p["highest"], row["high"])
+                if strat.trail_atr:
+                    p["stop"] = max(p["stop"], p["highest"] - strat.trail_atr * row["atr"])
+            else:
+                # perpetual-futures funding paid by shorts (cautious: always paid, never received)
+                p["funding"] = p.get("funding", 0.0) + p["qty"] * row["close"] * self.funding_per_bar
+                if row["high"] >= p["stop"]:
+                    self._close(sym, max(row["open"], p["stop"]), t, "stop")
+                    continue
+                if p["take_profit"] and row["low"] <= p["take_profit"]:
+                    self._close(sym, min(row["open"], p["take_profit"]), t, "take_profit")
+                    continue
+                p["lowest"] = min(p.get("lowest", p["entry_price"]), row["low"])
+                if strat.trail_atr:
+                    p["stop"] = min(p["stop"], p["lowest"] + strat.trail_atr * row["atr"])
 
         # 3) mark to market and update risk limits
         for sym, row in bars.items():
@@ -152,9 +188,9 @@ class Engine:
             if p:
                 strat = BY_NAME[p["strategy"]]
                 if row.get(f"{strat.name}_exit"):
-                    s["pending"][sym] = {"side": "sell", "reason": "signal"}
+                    s["pending"][sym] = {"action": "close", "reason": "signal"}
                 elif strat.max_bars and p["bars"] >= strat.max_bars:
-                    s["pending"][sym] = {"side": "sell", "reason": "time"}
+                    s["pending"][sym] = {"action": "close", "reason": "time"}
                 continue
             if sym in s["pending"]:
                 continue
@@ -167,7 +203,8 @@ class Engine:
             if daily_blocked:
                 s["skipped"]["daily_limit"] += 1
                 continue
-            n_open = len(s["positions"]) + sum(1 for o in s["pending"].values() if o["side"] == "buy")
+            n_open = len(s["positions"]) + sum(1 for o in s["pending"].values()
+                                               if (o.get("action") or o.get("side")) in ("open", "buy"))
             if n_open >= self.risk["max_open_positions"]:
                 s["skipped"]["max_positions"] += 1
                 continue
@@ -177,4 +214,5 @@ class Engine:
                 if prob < self.ml_threshold:
                     s["skipped"]["ml_filter"] += 1
                     continue
-            s["pending"][sym] = {"side": "buy", "strategy": strat.name, "atr": row["atr"], "features": features}
+            s["pending"][sym] = {"action": "open", "side": strat.side, "strategy": strat.name,
+                                 "atr": row["atr"], "features": features}
