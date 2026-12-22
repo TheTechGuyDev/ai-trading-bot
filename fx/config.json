@@ -7,7 +7,14 @@
     "cent_currencies": [
       "USC",
       "EUC"
-    ]
+    ],
+    "spread_regime": "raw",
+    "_spread_doc": "Raw-spread accounts only: net edge is ~+0.15R/trade on raw vs ~+0.08R on standard (inside model error). A 30-min median spread above raw_max_spread means a standard account: every entry is refused.",
+    "raw_max_spread": {
+      "major": 0.6,
+      "cross": 1.5
+    },
+    "stop_slippage_pips": 0.3
   },
   "server_time": {
     "anchor_tz": "America/New_York",
@@ -167,7 +174,13 @@
     "max_steps_week": 3,
     "weekly_loss_floor": 0.08,
     "hedge_trigger_r": 0.5,
-    "_doc": "Recovery entries ignore the daily loss cap (it governs primary/reserve entries only); they are governed solely by weekly_loss_floor."
+    "_doc": "Recovery entries ignore the daily loss cap (it governs primary/reserve entries only); they are governed solely by weekly_loss_floor.",
+    "floor_by_base_risk": {
+      "0.0175": 0.08,
+      "0.03": 0.12,
+      "0.05": 0.15
+    },
+    "_floor_doc": "Weekly floor scales with base risk (table); equity guard = floor + guard_above_floor."
   },
   "target_lock": {
     "stop_new": 0.25,
@@ -180,7 +193,13 @@
     "red_days_to_derisk": 2,
     "equity_guard": 0.1,
     "anomaly_spread_x": 3.0,
-    "clean_ticks": 3
+    "clean_ticks": 3,
+    "guard_above_floor": 0.02,
+    "max_per_currency": 2,
+    "corr_window_days": 20,
+    "corr_threshold": 0.5,
+    "friday_flatten": "16:30",
+    "_gap_doc": "Gap guard: everything is flattened Friday 16:30 server; nothing is held over the weekend (EURUSD weekend gaps reached 38 pips = 4.8R past an 8-pip stop; a stop does nothing against a gap)."
   },
   "execution": {
     "magic": {

@@ -79,6 +79,50 @@ class Engine:
             eq += (px - p["entry"]) * p["side"] * p["lots"] * self.cfg["sizing"]["contract_size"] * p["conv"]
         return eq
 
+    def floor(self) -> float:
+        r = self.cfg["recovery"]
+        tbl = {float(k): v for k, v in r.get("floor_by_base_risk", {}).items()}
+        return tbl.get(self.cfg["sizing"]["base_risk"], r["weekly_loss_floor"])
+
+    def guard(self) -> float:
+        return self.floor() + self.cfg["breakers"]["guard_above_floor"]
+
+    def standard_spread(self, m, i) -> bool:
+        a = self.cfg["account"]
+        if a.get("spread_regime") != "raw":
+            return False
+        med = m.spread_med[i]
+        return math.isfinite(med) and med > a["raw_max_spread"][m.cls]
+
+    def correlated_exposure(self, c, t) -> int:
+        """Open/pending trades that share a currency with the candidate AND move with it
+        (rolling corr of hourly returns, sign-adjusted for direction) >= threshold."""
+        b = self.cfg["breakers"]
+        cur = {c["symbol"][:3], c["symbol"][3:]}
+        n = 0
+        for p in self.positions + self.pending:
+            if not cur & {p["symbol"][:3], p["symbol"][3:]}:
+                continue
+            if p["symbol"] == c["symbol"]:
+                rho = 1.0
+            else:
+                rho = self._corr(c["symbol"], p["symbol"], t, b["corr_window_days"])
+            if rho * c["side"] * p["side"] >= b["corr_threshold"]:
+                n += 1
+        return n
+
+    def _corr(self, a, b, t, days):
+        def hourly(sym):
+            m = self.mk[sym]
+            lo = int(np.searchsorted(m.t, t - days * 86_400_000_000_000))
+            hi = int(np.searchsorted(m.t, t))
+            sl = slice(lo, hi)
+            return pd.Series(m.close[sl], index=pd.to_datetime(m.t[sl], utc=True)).resample("1h").last().pct_change()
+        if a not in self.mk or b not in self.mk:
+            return 1.0          # unknown -> treat as fully correlated (fewer trades)
+        x = pd.concat([hourly(a), hourly(b)], axis=1).dropna()
+        return float(x.corr().iloc[0, 1]) if len(x) > 24 else 1.0
+
     def anomaly_recent(self, m, i) -> bool:
         """Spread/feed anomaly pause: blocked until `clean_ticks` consecutive clean bars."""
         b = self.cfg["breakers"]
@@ -135,6 +179,8 @@ class Engine:
         if w.flattened: reasons.append("week_flattened_30pct")
         if w.locked: reasons.append("target_lock_25pct")
         if self.anomaly_recent(m, i): reasons.append("feed_anomaly_pause")
+        if self.standard_spread(m, i): reasons.append("standard_account_spread")
+        if self.correlated_exposure(c, t) >= cfg["breakers"]["max_per_currency"]: reasons.append("currency_correlation_cap")
         same = sum(p["symbol"] == c["symbol"] for p in self.positions + self.pending)
         if same >= cfg["breakers"]["max_per_symbol"]: reasons.append("max_per_symbol")
         if len(self.positions) + len(self.pending) >= cfg["breakers"]["max_total"]: reasons.append("max_total")
@@ -171,7 +217,7 @@ class Engine:
             reasons.append(f"score_below_floor")
         # slot
         key = (c["symbol"], c["side"])
-        rec_enabled = not (w.derisk or self.mtm(t - 60_000_000_000) <= w.start * (1 - cfg["recovery"]["weekly_loss_floor"]))
+        rec_enabled = not (w.derisk or self.mtm(t - 60_000_000_000) <= w.start * (1 - self.floor()))
         mult, step = self.rec.multiplier(key, rec_enabled)
         slot = None
         if step is not None:
@@ -198,7 +244,7 @@ class Engine:
             day_left = d.start * cfg["breakers"]["daily_loss"] + min(0.0, eq - d.start)
             risk = min(risk, max(day_left, 0) / eq)
         else:                 # recovery answers only to the 8% weekly floor: its stop can never take the week past it
-            floor_left = eq - w.start * (1 - cfg["recovery"]["weekly_loss_floor"])
+            floor_left = eq - w.start * (1 - self.floor())
             risk = min(risk, max(floor_left, 0) / eq)
         if risk < cfg["sizing"]["min_risk"]:
             reasons.append("risk_budget_exhausted")
@@ -286,13 +332,18 @@ class Engine:
             if i < 0 or i < p.get("skip_until", -1):
                 continue
             self._manage(p, t, i, m)
+        ff = cfg["breakers"].get("friday_flatten")
+        if ff and sv.weekday() == 4 and (self.positions or self.pending):
+            hh, mm = map(int, ff.split(":"))
+            if sv.hour * 60 + sv.minute >= hh * 60 + mm:
+                self._flatten(t, "friday_gap_guard")
         # equity-based breakers
         if self.positions or self.pending:
             eq = self.mtm(t)
             w, d = self.week, self.day
-            if eq <= w.start * (1 - cfg["breakers"]["equity_guard"]) and not w.closed_red:
+            if eq <= w.start * (1 - self.guard()) and not w.closed_red:
                 w.closed_red = True
-                w.fail_reasons.append(f"equity_guard {eq:.2f} <= {w.start * (1 - cfg['breakers']['equity_guard']):.2f}")
+                w.fail_reasons.append(f"equity_guard {eq:.2f} <= {w.start * (1 - self.guard()):.2f}")
                 self._flatten(t, "equity_guard")
             elif eq >= w.start * (1 + cfg["target_lock"]["flatten"]) and not w.flattened:
                 w.flattened = True
@@ -388,6 +439,7 @@ class Engine:
                 return
         if (adverse - p["stop"]) * s <= 0:
             px = op_x if (op_x - p["stop"]) * s < 0 else p["stop"]
+            px -= s * self.cfg["account"]["stop_slippage_pips"] * m.pip     # stops fill worse
             why = "trail_stop" if p["tp2_done"] else ("breakeven_stop" if p["tp1_done"] else "stop")
             self._exit_qty(p, t, p["lots"], px, why)
             return
