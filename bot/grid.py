@@ -88,6 +88,7 @@ class GridEngine:
             b = {"side": order["side"], "layers": [], "costs": 0.0, "opened": t, "bars": 0,
                  "layer_notional": eq * p["layer_frac"], "equity_at_open": eq}
             self._add(b, fill)
+            b["touched"] = True
             s["baskets"][sym] = b
 
         # 2) manage an open basket inside this candle
@@ -101,6 +102,7 @@ class GridEngine:
                 nxt = b["layers"][-1][0] * (1 - d * p["step_pct"])
                 if (d == 1 and adverse <= nxt) or (d == -1 and adverse >= nxt):
                     self._add(b, nxt)
+                    b["touched"] = True
                 else:
                     break
             s["max_layers_seen"] = max(s["max_layers_seen"], len(b["layers"]))
@@ -114,7 +116,12 @@ class GridEngine:
                 gap = row["open"] if ((d == 1 and row["open"] < stop) or (d == -1 and row["open"] > stop)) else stop
                 self._close(sym, gap, t, "loss_limit")
             elif (d == 1 and favour >= tp) or (d == -1 and favour <= tp):
-                self._close(sym, tp, t, "profit")
+                # A candle only gives its high and low, not which came first. If this candle opened
+                # the basket or added a trade, assume the profit target was not reached afterwards.
+                if not b.pop("touched", False):
+                    self._close(sym, tp, t, "profit")
+            if sym in s["baskets"]:
+                s["baskets"][sym].pop("touched", None)
 
         # 3) mark, risk, log
         s["last_price"][sym] = row["close"]
