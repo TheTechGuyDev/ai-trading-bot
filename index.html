@@ -437,7 +437,7 @@ td.num, th.num { text-align: right; }
   function renderFoot() {
     const meta = state.meta;
     document.getElementById("foot").textContent =
-      "Data: the bots' saved state in this repository, updated by GitHub Actions about every 15 minutes. This page re-checks every 5 minutes. " +
+      "Data: the bots' saved state in this repository, updated by GitHub Actions about every 5 minutes. This page re-checks every 5 minutes. " +
       (meta ? "Crypto AI filter last trained on " + meta.trained_on_trades + " historical trades. " : "") +
       "Fees, slippage and short-selling funding costs are included. Gold prices come from PAXG, a gold-backed token that tracks XAU/USD. " +
       "Paper results do not guarantee live results.";
