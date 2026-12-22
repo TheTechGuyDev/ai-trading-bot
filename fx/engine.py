@@ -79,6 +79,15 @@ class Engine:
             eq += (px - p["entry"]) * p["side"] * p["lots"] * self.cfg["sizing"]["contract_size"] * p["conv"]
         return eq
 
+    def anomaly_recent(self, m, i) -> bool:
+        """Spread/feed anomaly pause: blocked until `clean_ticks` consecutive clean bars."""
+        b = self.cfg["breakers"]
+        for k in range(max(0, i - b["clean_ticks"] + 1), i + 1):
+            med = m.spread_med[k]
+            if math.isfinite(med) and m.spread[k] > b["anomaly_spread_x"] * max(med, 0.1):
+                return True
+        return False
+
     def _log(self, t, **kw):
         kw["time"] = str(pd.Timestamp(t, tz="UTC"))
         self.log.append(kw)
@@ -89,8 +98,8 @@ class Engine:
         wk, dk = self.clock.week_key(sv), self.clock.day_key(sv)
         if self.week is None or wk != self.week.key:
             if self.week is not None:
-                self._close_week(t)
-            self.week = Week(wk, self.mtm(t))
+                self._close_week(t - 60_000_000_000)
+            self.week = Week(wk, self.mtm(t - 60_000_000_000))
             self.rec.new_week()
             self.prev_day_red = False
         if self.day is None or dk != self.day.key:
@@ -99,7 +108,7 @@ class Engine:
                 self.week.red_days = self.week.red_days + 1 if red else 0
                 if self.week.red_days >= self.cfg["breakers"]["red_days_to_derisk"]:
                     self.week.derisk = True
-            self.day = Day(dk, self.mtm(t))
+            self.day = Day(dk, self.mtm(t - 60_000_000_000))
         return sv
 
     def _close_week(self, t):
@@ -114,7 +123,7 @@ class Engine:
     def consider(self, c: dict, t: int, sv: pd.Timestamp):
         cfg, w, d = self.cfg, self.week, self.day
         m = self.mk[c["symbol"]]
-        i = m.last(t)
+        i = m.last(t - 60_000_000_000)      # last completed minute: the decision never sees minute t
         if c.get("status") == "discard":
             self._log(t, symbol=c["symbol"], layer=c["layer"], side=c["side"], action="discard", reason=c["reason"])
             return
@@ -125,8 +134,7 @@ class Engine:
         if w.closed_red: reasons.append("week_closed_red")
         if w.flattened: reasons.append("week_flattened_30pct")
         if w.locked: reasons.append("target_lock_25pct")
-        if d.loss_hit: reasons.append("daily_loss_cap")
-        if self.anomaly.get(c["symbol"], 0) > 0: reasons.append("feed_anomaly_pause")
+        if self.anomaly_recent(m, i): reasons.append("feed_anomaly_pause")
         same = sum(p["symbol"] == c["symbol"] for p in self.positions + self.pending)
         if same >= cfg["breakers"]["max_per_symbol"]: reasons.append("max_per_symbol")
         if len(self.positions) + len(self.pending) >= cfg["breakers"]["max_total"]: reasons.append("max_total")
@@ -139,27 +147,15 @@ class Engine:
             entry = c["limit"]
             stop = c["sweep_extreme"] + c["side"] * -1 * (cfg["layer_a"]["stop_buffer_pips"] * m.pip + spread_px)
         else:
-            entry = m.open[i + 1] if c["side"] == -1 else m.ask_open[i + 1]
+            entry = m.close[i] if c["side"] == -1 else m.ask_close[i]     # estimate; fills at next open
             stop = c["sweep_extreme"] - c["side"] * (c["stop_buffer"] + spread_px)
         R = abs(entry - stop)
         if R <= 0 or (stop - entry) * c["side"] >= 0:
             reasons.append("bad_stop")
             R = max(R, m.pip)
-        if c["layer"] == "A":
-            if c["tp1_pool"] is None:
-                reasons.append("no_opposing_pool")
-                tp1 = None
-            else:
-                dist = abs(c["tp1_pool"] - entry)
-                if dist < cfg["layer_a"]["min_tp1_r"] * R:
-                    reasons.append("tp1_below_min_r")
-                tp1 = entry + c["side"] * min(dist, cfg["layer_a"]["tp2_r"] * R)
-            tp2 = entry + c["side"] * cfg["layer_a"]["tp2_r"] * R
-        else:
-            tp1 = c["tp1_target"]
-            if (tp1 - entry) * c["side"] <= 0:
-                reasons.append("target_behind_entry")
-            tp2 = None
+        tp1, tp2, tp2_r = self._targets(c, entry, R)
+        if self._planned_winner(tp2_r) < cfg["exits"]["min_full_winner_r"]:
+            reasons.append("planned_winner_below_min_r")
         # score
         if c["layer"] == "B":
             c["h1_bias"] = int(m.h1[i])
@@ -175,17 +171,19 @@ class Engine:
             reasons.append(f"score_below_floor")
         # slot
         key = (c["symbol"], c["side"])
-        rec_enabled = not (w.derisk or self.mtm(t) <= w.start * (1 - cfg["recovery"]["weekly_loss_floor"]))
+        rec_enabled = not (w.derisk or self.mtm(t - 60_000_000_000) <= w.start * (1 - cfg["recovery"]["weekly_loss_floor"]))
         mult, step = self.rec.multiplier(key, rec_enabled)
         slot = None
         if step is not None:
             slot = "recovery"
-        elif self.clock.in_arm_window(sv) and w.primaries < cfg["scoring"]["primary_slots"]:
+        elif ((c["layer"] not in cfg["scoring"]["arm_window_layers"] or self.clock.in_arm_window(sv))
+              and w.primaries < cfg["scoring"]["primary_slots"]):
             slot = "primary"
         elif (self.clock.reserve_released(sv) and w.reserve < cfg["scoring"]["reserve_slots"]
-              and self.mtm(t) < w.start * (1 + cfg["target_lock"]["stop_new"])):
+              and self.mtm(t - 60_000_000_000) < w.start * (1 + cfg["target_lock"]["stop_new"])):
             slot = "reserve"
         if slot is None: reasons.append("no_slot")
+        if d.loss_hit and slot != "recovery": reasons.append("daily_loss_cap")
         if w.executions >= cfg["scoring"]["max_executions_week"] and sc < cfg["scoring"]["over_cap_min_score"]:
             reasons.append("execution_cap")
         if c["layer"] == "A" and self.cal.inside(pd.Timestamp(t, tz="UTC"), c["valid_until"]):
@@ -193,17 +191,15 @@ class Engine:
         if not (math.isfinite(m.atr5_ratio[i]) and cfg["scoring"]["atr_band"][0] <= m.atr5_ratio[i] <= cfg["scoring"]["atr_band"][1]):
             reasons.append("atr_out_of_band")
         # sizing
-        eq = self.mtm(t)
+        eq = self.mtm(t - 60_000_000_000)
         r0 = base_risk(eq, self.deposit, m.atr15_ratio[i], cfg)
         risk = r0 * mult
-        day_left = d.start * cfg["breakers"]["daily_loss"] + min(0.0, eq - d.start)
-        risk = min(risk, max(day_left, 0) / eq)
-        if step is not None:
-            floor_left = eq - w.start * (1 - cfg["recovery"]["weekly_loss_floor"])
-            risk = min(risk, max(floor_left, 0) / eq)
+        if step is None:      # daily cap governs primary/reserve entries only; recovery answers to the weekly floor
+            day_left = d.start * cfg["breakers"]["daily_loss"] + min(0.0, eq - d.start)
+            risk = min(risk, max(day_left, 0) / eq)
         if risk < cfg["sizing"]["min_risk"]:
             reasons.append("risk_budget_exhausted")
-        conv = self.conv(c["symbol"], t)
+        conv = self.conv(c["symbol"], t - 60_000_000_000)
         pv = pip_value_per_lot(c["symbol"], conv, cfg)
         lots, stop_pips, actual, note = size(eq, risk, R / m.pip, pv, cfg, band_mult=mult)
         if note == "stop_rederived":
@@ -211,8 +207,7 @@ class Engine:
             stop = entry - c["side"] * R
             if R < 2 * spread_px + m.pip:
                 reasons.append("rederived_stop_too_tight")
-            if c["layer"] == "A":
-                tp2 = entry + c["side"] * cfg["layer_a"]["tp2_r"] * R
+            tp1, tp2, tp2_r = self._targets(c, entry, R)
         entry_rec = {"symbol": c["symbol"], "layer": c["layer"], "side": c["side"], "score": sc, "components": comp,
                      "slot": slot, "mult": mult, "risk_%": round(100 * actual, 3), "lots": lots, "entry": entry,
                      "stop": stop, "tp1": tp1, "tp2": tp2, "sizing_note": note}
@@ -228,7 +223,22 @@ class Engine:
                  "sweep_extreme": c["sweep_extreme"], "risk_amt": actual * eq,
                  "magic": cfg["execution"]["magic"][c["layer"]]}
         self.pending.append(order)
-        self._log(t, action="armed", reason="", **entry_rec)
+        self._log(t, action="armed", reason="", id=self._pid, **entry_rec)
+
+    def _targets(self, c, entry, R):
+        ex = self.cfg["exits"]
+        tp1 = entry + c["side"] * ex["tp1_r"] * R
+        tp2_r = ex["tp2_r"]
+        pool = c.get("tp1_pool")
+        if ex["pool_can_shorten_tp2"] and pool is not None:
+            d = (pool - entry) * c["side"] / R
+            if ex["tp1_r"] < d < tp2_r:
+                tp2_r = d
+        return tp1, entry + c["side"] * tp2_r * R, tp2_r
+
+    def _planned_winner(self, tp2_r):
+        ex = self.cfg["exits"]
+        return ex["tp1_close"] * ex["tp1_r"] + (1 - ex["tp1_close"]) * tp2_r
 
     def _release_slot(self, o):
         if o["slot"] == "primary": self.week.primaries -= 1
@@ -237,20 +247,7 @@ class Engine:
     # ---------- per-minute processing ----------
     def step_minute(self, t: int, sv: pd.Timestamp):
         cfg = self.cfg
-        # anomalies (spread blow-out) pause a symbol until N clean bars
-        for s, m in self.mk.items():
-            i = m.at(t)
-            if i < 0:
-                continue
-            bad = math.isfinite(m.spread_med[i]) and m.spread[i] > cfg["breakers"]["anomaly_spread_x"] * max(m.spread_med[i], 0.1)
-            if bad:
-                if self.anomaly.get(s, 0) == 0:
-                    self._log(t, symbol=s, action="pause", reason="spread_anomaly")
-                self.anomaly[s] = cfg["breakers"]["clean_ticks"]
-            elif self.anomaly.get(s, 0) > 0:
-                self.anomaly[s] -= 1
-                if self.anomaly[s] == 0:
-                    self._log(t, symbol=s, action="resume", reason="clean_ticks")
+        self._sv = sv
         # pending orders
         for o in list(self.pending):
             m = self.mk[o["symbol"]]
@@ -305,7 +302,8 @@ class Engine:
             if eq <= d.start * (1 - cfg["breakers"]["daily_loss"]) and not d.loss_hit:
                 d.loss_hit = True
                 for o in list(self.pending):
-                    self._cancel(o, t, "daily_loss_cap")
+                    if o["slot"] != "recovery":
+                        self._cancel(o, t, "daily_loss_cap")
                 self._log(t, action="daily_loss_cap", reason=f"{eq:.2f}")
             if sv.minute == 0:
                 self.curve.append((t, eq))
@@ -313,7 +311,7 @@ class Engine:
     def _cancel(self, o, t, why):
         self.pending.remove(o)
         self._release_slot(o)
-        self._log(t, symbol=o["symbol"], layer=o["layer"], side=o["side"], action="abort", reason=why, score=o["score"])
+        self._log(t, symbol=o["symbol"], layer=o["layer"], side=o["side"], action="abort", reason=why, score=o["score"], id=o["id"])
 
     def _fill(self, o, t, i, price):
         self.pending.remove(o)
@@ -321,13 +319,14 @@ class Engine:
         slip = (price - o["entry"]) * o["side"] / m.pip   # >0 = worse than expected
         self.slippage.append(slip)
         R = abs(price - o["stop"])
-        p = {**o, "entry": price, "R": R, "lots0": o["lots"], "open_time": t, "tp1_done": False, "realized": 0.0}
+        p = {**o, "entry": price, "R": R, "lots0": o["lots"], "open_time": t, "tp1_done": False, "tp2_done": False,
+             "realized": 0.0, "runner_flat_at": None}
         self.positions.append(p)
         self.week.executions += 1
         self.day.traded = True
         self.rec.on_entry(o["step"])
         self._log(t, symbol=o["symbol"], layer=o["layer"], side=o["side"], action="fill", reason="",
-                  price=price, expected=o["entry"], slippage_pips=round(slip, 2), lots=o["lots"], slot=o["slot"])
+                  price=price, expected=o["entry"], slippage_pips=round(slip, 2), lots=o["lots"], slot=o["slot"], id=o["id"])
         win = self.cfg["execution"]["slippage_window"]
         if len(self.slippage) >= win and np.mean(self.slippage[-win:]) > self.cfg["execution"]["slippage_flag_pips"]:
             self._log(t, action="slippage_flag", reason=f"{np.mean(self.slippage[-win:]):.2f} pips avg")
@@ -341,7 +340,7 @@ class Engine:
         self.balance += pnl
         self.day.realized += pnl
         self._log(t, symbol=p["symbol"], layer=p["layer"], side=p["side"], action="exit", reason=why,
-                  price=price, lots=lots, pnl=round(pnl, 2))
+                  price=price, lots=lots, pnl=round(pnl, 2), id=p["id"])
         if p["lots"] <= 1e-9:
             self._finish(p, t, why)
 
@@ -386,23 +385,37 @@ class Engine:
                 return
         if (adverse - p["stop"]) * s <= 0:
             px = op_x if (op_x - p["stop"]) * s < 0 else p["stop"]
-            self._exit_qty(p, t, p["lots"], px, "trail_stop" if p["tp1_done"] else "stop")
+            why = "trail_stop" if p["tp2_done"] else ("breakeven_stop" if p["tp1_done"] else "stop")
+            self._exit_qty(p, t, p["lots"], px, why)
             return
         if just_filled:
             return    # inside the fill minute the order of high/low is unknown: no target hits
-        if not p["tp1_done"] and p["tp1"] is not None and (favour - p["tp1"]) * s >= 0:
-            q = round(math.floor(p["lots0"] * a["tp1_close_fraction"] / 0.01 + 1e-9) * 0.01, 2)
-            q = min(max(q, 0.01), p["lots"])
+        ex = self.cfg["exits"]
+        def part(frac):
+            q = round(math.floor(p["lots0"] * frac / 0.01 + 1e-9) * 0.01, 2)
+            return min(max(q, 0.01), p["lots"])
+        if not p["tp1_done"] and (favour - p["tp1"]) * s >= 0:
             p["tp1_done"] = True
-            self._exit_qty(p, t, q, p["tp1"], "tp1")
+            self._exit_qty(p, t, part(ex["tp1_close"]), p["tp1"], "tp1")
             if p not in self.positions:
                 return
-        if p["tp1_done"] and p["tp2"] is not None and (favour - p["tp2"]) * s >= 0:
-            self._exit_qty(p, t, p["lots"], p["tp2"], "tp2")
-            return
-        if p["tp1_done"]:
+            be = p["entry"] + s * (m.spread[i] * m.pip + ex["be_plus_r"] * p["R"])
+            if (be - p["stop"]) * s > 0:
+                p["stop"] = be      # a trade that reached TP1 can no longer close at a loss
+        if p["tp1_done"] and not p["tp2_done"] and p["tp2"] is not None and (favour - p["tp2"]) * s >= 0:
+            p["tp2_done"] = True
+            self._exit_qty(p, t, part(ex["tp2_close"]), p["tp2"], "tp2")
+            if p not in self.positions:
+                return
+            if ex["flatten_runner_at_session_end"]:
+                close_sv = self.clock.next_window_close(self._sv)
+                p["runner_flat_at"] = t + int((close_sv - self._sv).total_seconds() * 1e9)
+        if p["tp2_done"]:
             cl = m.close[i] if s == 1 else m.ask_close[i]
-            trail = cl - s * a["trail_atr_mult"] * m.atr5[i]
+            if p["runner_flat_at"] is not None and t + 60_000_000_000 >= p["runner_flat_at"]:
+                self._exit_qty(p, t, p["lots"], cl, "session_end")
+                return
+            trail = cl - s * ex["trail_atr_mult"] * m.atr5[i]
             if (trail - p["stop"]) * s > 0:
                 p["stop"] = trail
 
@@ -420,7 +433,8 @@ class Engine:
         self._pid += 1
         h = {"id": self._pid, "symbol": p["symbol"], "layer": p["layer"], "side": s, "score": p["score"], "slot": "hedge",
              "mult": 1.0, "step": None, "lots": lots, "lots0": lots, "entry": price, "stop": price - s * R, "R": R,
-             "tp1": price + s * R, "tp2": None, "conv": conv, "risk_amt": actual * eq, "open_time": t, "tp1_done": False,
+             "tp1": price + s * self.cfg["exits"]["tp1_r"] * R, "tp2": price + s * self.cfg["exits"]["tp2_r"] * R,
+             "conv": conv, "risk_amt": actual * eq, "open_time": t, "tp1_done": False, "tp2_done": False, "runner_flat_at": None,
              "realized": 0.0, "is_hedge": True, "magic": p["magic"], "skip_until": i + 1}
         self.positions.append(h)
         self.week.executions += 1

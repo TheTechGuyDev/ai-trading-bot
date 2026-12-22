@@ -56,6 +56,18 @@ class SessionClock:
     def affinity(self, symbol: str, window: str | None) -> bool:
         return window is not None and window in self.symbols[symbol]["affinity"]
 
+    def next_window_close(self, t: pd.Timestamp) -> pd.Timestamp:
+        """Server time of the end of the window containing t, or of the next window."""
+        m = self.minute_of_day(t)
+        day = t.normalize()
+        for d in range(0, 8):
+            for a, b in sorted(self.windows.values()):
+                if d > 0 or m < b:
+                    cand = day + pd.Timedelta(days=d) + pd.Timedelta(minutes=b)
+                    if cand.weekday() < 5:
+                        return cand
+        return t
+
     @staticmethod
     def week_key(t: pd.Timestamp) -> str:
         iso = t.isocalendar()

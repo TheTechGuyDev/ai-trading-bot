@@ -38,34 +38,60 @@ def cached_m1(symbol: str, start: str, end: str) -> pd.DataFrame:
     return df
 
 
-def build(symbol: str, m1: pd.DataFrame, cfg: dict, clock: SessionClock):
+def context(symbol: str, m1: pd.DataFrame, cfg: dict):
+    """Higher-timeframe context from minute bars. Every series is indexed by the time its
+    value becomes KNOWN (bar close), so mapping it onto minutes never looks ahead."""
     agg = {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}
     m5 = m1.resample("5min", label="left", closed="left").agg(agg).dropna()
     m15 = m1.resample("15min", label="left", closed="left").agg(agg).dropna()
     h1 = m1.resample("1h", label="left", closed="left").agg(agg).dropna()
+    # only completed higher-timeframe bars
+    last = m1.index[-1] + pd.Timedelta(minutes=1)
+    m5 = m5[m5.index + pd.Timedelta("5min") <= last]
+    m15 = m15[m15.index + pd.Timedelta("15min") <= last]
+    h1 = h1[h1.index + pd.Timedelta("1h") <= last]
     s = cfg["scoring"]
     add_atr(m5, s["atr_period"], s["atr_mean_period"])
     add_atr(m15, s["atr_period"], s["atr_mean_period"])
     h1b = h1_bias(h1, cfg["layer_a"]["h1_structure_bars"])
     obs = order_blocks(m15, cfg["layer_a"]["ob_min_body"])
-    # context mapped to minutes: values of the last CLOSED bar only (no look-ahead)
-    def to_min(series: pd.Series, bar: str) -> np.ndarray:
-        known = series.copy()
-        known.index = known.index + pd.Timedelta(bar)
-        return known.reindex(m1.index, method="ffill").to_numpy()
-    ctx = {"atr5": to_min(m5.atr, "5min"), "atr5_ratio": to_min(m5.atr_ratio, "5min"),
-           "atr15_ratio": to_min(m15.atr_ratio, "15min"),
-           "h1": h1b.reindex(m1.index, method="ffill").fillna(0).to_numpy(), "m15": m15, "obs": obs}
+    def known(series: pd.Series, bar: str) -> pd.Series:
+        k = series.copy()
+        k.index = k.index + pd.Timedelta(bar)
+        return k
+    series = {"atr5": known(m5.atr, "5min"), "atr5_ratio": known(m5.atr_ratio, "5min"),
+              "atr15_ratio": known(m15.atr_ratio, "15min"), "h1": h1b}
+    return series, m5, m15, obs, h1b
+
+
+def market_from(symbol: str, m1: pd.DataFrame, series: dict, m15, obs, cfg: dict) -> Market:
+    ctx = {k: v.reindex(m1.index, method="ffill").to_numpy() for k, v in series.items()}
+    ctx["h1"] = np.nan_to_num(ctx["h1"], nan=0.0)
+    ctx["m15"], ctx["obs"] = m15, obs
+    return Market(symbol, m1, ctx, cfg)
+
+
+def build(symbol: str, m1: pd.DataFrame, cfg: dict, clock: SessionClock):
+    series, m5, m15, obs, h1b = context(symbol, m1, cfg)
     sv5 = clock.server(m5.index)
     cands = sweep.detect(symbol, m5, sv5, m15, obs, h1b, clock, cfg)
-    return Market(symbol, m1, ctx, cfg), cands
+    return market_from(symbol, m1, series, m15, obs, cfg), cands
 
 
-def run(cfg: dict, data: dict[str, pd.DataFrame], deposit: float, start=None, end=None):
+def backtest_calendar(cfg: dict, data: dict) -> "news.Calendar":
+    """SUBSTITUTE calendar for backtests only (see config calendar.backtest_source)."""
+    ref = cfg["layer_b"]["detect_symbol"]
+    if ref in data:
+        return news.Calendar.detect_from_prices(data[ref], cfg)
+    ref_data = cached_m1(ref, str(min(d.index[0] for d in data.values()).date()),
+                         str((max(d.index[-1] for d in data.values()) + pd.Timedelta(days=1)).date()))
+    return news.Calendar.detect_from_prices(ref_data, cfg) if len(ref_data) else news.Calendar([])
+
+
+def run(cfg: dict, data: dict[str, pd.DataFrame], deposit: float, start=None, end=None, cal=None):
     clock = SessionClock(cfg)
     markets, cands = {}, []
-    ref = cfg["layer_b"]["detect_symbol"]
-    cal = news.Calendar.detect_from_prices(data[ref], cfg) if ref in data else news.Calendar([])
+    cal = cal if cal is not None else backtest_calendar(cfg, data)
     for sym, m1 in data.items():
         mk, cs = build(sym, m1, cfg, clock)
         markets[sym] = mk
@@ -170,7 +196,9 @@ def main(argv):
     last = min(d.index[-1] for d in data.values())
     split = first + (last - first) * bt["split"]
     OUT.mkdir(exist_ok=True)
-    report = {"symbols": list(data), "period": [str(first), str(last)], "split_at": str(split)}
+    report = {"symbols": list(data), "period": [str(first), str(last)], "split_at": str(split),
+              "calendar": cfg["calendar"]["backtest_source"],
+              "gold": "excluded: XAU is not part of the FX contract or gate (PAXG token != XAUUSD spot)"}
     for name, (a, b) in {"in_sample_70": (first, split), "out_of_sample_30": (split, last), "full": (first, last)}.items():
         eng = run(cfg, data, bt["capitals"][0], a, b)
         m = metrics(eng, bt["capitals"][0])

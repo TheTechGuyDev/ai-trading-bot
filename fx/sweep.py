@@ -10,25 +10,25 @@ import pandas as pd
 from .structure import fresh_ob_near, pip_size
 
 
-def session_levels(m5: pd.DataFrame, sv: pd.DatetimeIndex) -> pd.DataFrame:
+def session_levels(m5: pd.DataFrame, sv: pd.DatetimeIndex, lon_open: int = 7 * 60, ny_open: int = 13 * 60 + 30) -> pd.DataFrame:
     """Per M5 bar, the liquidity levels known at that bar (server-time based):
-    prior day high/low, today's Asian range (00:00-07:00) once complete, the previous
-    session range (London 07:00-12:30 today for NY; prior day 12:30-24:00 for London)."""
+    prior day high/low, today's Asian range (00:00-London open) once complete, the previous
+    session range (London open-NY open today for NY; prior day NY open-24:00 for London)."""
     day = sv.normalize()
     mod = sv.hour * 60 + sv.minute
     df = pd.DataFrame({"high": m5.high.to_numpy(), "low": m5.low.to_numpy(), "day": day, "mod": mod}, index=m5.index)
     daily = df.groupby("day").agg(dh=("high", "max"), dl=("low", "min"))
     prev = daily.shift(1)
-    asia = df[df["mod"] < 7 * 60].groupby("day").agg(ah=("high", "max"), al=("low", "min"))
-    lon = df[(df["mod"] >= 7 * 60) & (df["mod"] < 12 * 60 + 30)].groupby("day").agg(lh=("high", "max"), ll=("low", "min"))
-    nyp = df[df["mod"] >= 12 * 60 + 30].groupby("day").agg(nh=("high", "max"), nl=("low", "min")).shift(1, freq="D")
+    asia = df[df["mod"] < lon_open].groupby("day").agg(ah=("high", "max"), al=("low", "min"))
+    lon = df[(df["mod"] >= lon_open) & (df["mod"] < ny_open)].groupby("day").agg(lh=("high", "max"), ll=("low", "min"))
+    nyp = df[df["mod"] >= ny_open].groupby("day").agg(nh=("high", "max"), nl=("low", "min")).shift(1, freq="D")
     out = pd.DataFrame(index=m5.index)
     out["pdh"] = prev.dh.reindex(day).to_numpy()
     out["pdl"] = prev.dl.reindex(day).to_numpy()
-    after_asia = mod >= 7 * 60
+    after_asia = mod >= lon_open
     out["ah"] = np.where(after_asia, asia.ah.reindex(day).to_numpy(), np.nan)
     out["al"] = np.where(after_asia, asia.al.reindex(day).to_numpy(), np.nan)
-    after_lon = mod >= 12 * 60 + 30
+    after_lon = mod >= ny_open
     out["sh"] = np.where(after_lon, lon.lh.reindex(day).to_numpy(), nyp.nh.reindex(day).to_numpy())
     out["sl"] = np.where(after_lon, lon.ll.reindex(day).to_numpy(), nyp.nl.reindex(day).to_numpy())
     return out
@@ -45,10 +45,13 @@ def _touches(highs: np.ndarray, level: float, tol: float, gap: int) -> int:
 
 
 def detect(symbol: str, m5: pd.DataFrame, sv: pd.DatetimeIndex, m15: pd.DataFrame, obs: list, h1b: pd.Series,
-           clock, cfg: dict) -> list[dict]:
+           clock, cfg: dict, scan_from: int = 0) -> list[dict]:
+    """scan_from: first sweep-bar index to scan (live runner scans only the newest bars).
+    A setup is reported as soon as its displacement candle has closed, so a live runner
+    that sees only completed bars finds exactly the same setups at the same times."""
     a = cfg["layer_a"]
     pip = pip_size(symbol)
-    lv = session_levels(m5, sv)
+    lv = session_levels(m5, sv, clock.windows["london"][0], clock.windows["ny"][0])
     o, h, l, c = (m5[k].to_numpy() for k in ("open", "high", "low", "close"))
     times = m5.index
     lb = int(a["touch_lookback_hours"] * 12)
@@ -56,7 +59,8 @@ def detect(symbol: str, m5: pd.DataFrame, sv: pd.DatetimeIndex, m15: pd.DataFram
     smin, smax = a["sweep_min_pips"] * pip, a["sweep_max_pips"] * pip
     bias = h1b.reindex(times, method="ffill").fillna(0).to_numpy()
     cands = []
-    for i in range(lb, len(m5) - a["displacement_max_bars"] - 1):
+    n = len(m5)
+    for i in range(max(lb, scan_from), n - 1):
         win = clock.window_of(sv[i], for_entry=False)
         if win is None or sv[i].weekday() >= 5:
             continue
@@ -79,7 +83,7 @@ def detect(symbol: str, m5: pd.DataFrame, sv: pd.DatetimeIndex, m15: pd.DataFram
                     continue
                 fresh_level = not ((past - L >= smin).any() if side == -1 else (L - past >= smin).any())
                 # displacement within the next N bars
-                for j in range(i + 1, i + 1 + a["displacement_max_bars"]):
+                for j in range(i + 1, min(i + 1 + a["displacement_max_bars"], n)):
                     rng = h[j] - l[j]
                     if rng <= 0 or abs(c[j] - o[j]) / rng < a["displacement_min_body"]:
                         continue
@@ -98,7 +102,7 @@ def detect(symbol: str, m5: pd.DataFrame, sv: pd.DatetimeIndex, m15: pd.DataFram
                     cands.append({"layer": "A", "symbol": symbol, "time": armed, "side": side, "status": "discard",
                                   "reason": "h1_opposed_no_ob", "level": name})
                     continue
-                # opposing liquidity pool for TP1: nearest level beyond the entry in the trade direction
+                # nearest opposing liquidity pool beyond the entry (may shorten TP2)
                 pools = [lv[n].iat[j] for n in (LOW_LEVELS if side == -1 else HIGH_LEVELS)]
                 pools = [p for p in pools if np.isfinite(p) and (p < limit if side == -1 else p > limit)]
                 cands.append({

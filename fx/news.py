@@ -28,6 +28,16 @@ class Calendar:
         hit = is_slot & (rng >= b["detect_range_x"] * med).to_numpy() & (rng >= b["detect_min_pips"] * pip).to_numpy()
         return cls(list(m1.index[hit]))
 
+    @classmethod
+    def from_forexfactory(cls, cfg: dict, session=None) -> "Calendar":
+        """LIVE calendar: high-impact events from the Forex Factory weekly JSON (times in UTC)."""
+        import requests
+        c = cfg["calendar"]
+        rows = (session or requests).get(c["live_url"], timeout=20, headers={"User-Agent": "Mozilla/5.0"}).json()
+        ev = [pd.Timestamp(r["date"]).tz_convert("UTC") for r in rows
+              if r.get("impact") == "High" and any(t in r.get("title", "") for t in c["live_titles"])]
+        return cls(ev)
+
     def inside(self, t0, t1) -> bool:
         i = self.events.searchsorted(t0)
         return i < len(self.events) and self.events[i] <= t1
@@ -47,11 +57,13 @@ def detect(symbol: str, m1: pd.DataFrame, cal: Calendar, cfg: dict) -> list[dict
     out = []
     for ev in cal.events:
         i0 = idx.searchsorted(ev)
-        if i0 >= len(idx) or idx[i0] != ev or i0 + b["entry_to_min"] + 1 >= len(idx):
+        if i0 >= len(idx) or idx[i0] != ev:
             continue
         pre = op[i0]
         for m in range(b["entry_from_min"], b["entry_to_min"] + 1):
             k = i0 + m                     # decision at the close of minute k
+            if k >= len(idx):
+                break
             seg_h, seg_l = hi[i0:k + 1], lo[i0:k + 1]
             up = seg_h.max() - pre >= pre - seg_l.min()
             side = -1 if up else 1         # fade the spike
@@ -61,10 +73,8 @@ def detect(symbol: str, m1: pd.DataFrame, cal: Calendar, cfg: dict) -> list[dict
             spike_vol = vol[i0:i0 + b["spike_volume_bars"]].mean()
             if not stalled or vol[last].mean() >= b["volume_decline_x"] * spike_vol:
                 continue
-            extreme = ext_before
-            target = extreme - b["target_retrace"] * (extreme - pre) if up else extreme + b["target_retrace"] * (pre - extreme)
             out.append({"layer": "B", "symbol": symbol, "time": idx[k] + pd.Timedelta(minutes=1), "release": ev,
-                        "side": side, "sweep_extreme": extreme, "spike_origin": pre, "tp1_target": target,
+                        "side": side, "sweep_extreme": ext_before, "spike_origin": pre,
                         "stop_buffer": b["stop_buffer_pips"] * pip, "status": "candidate"})
             break
     return out
