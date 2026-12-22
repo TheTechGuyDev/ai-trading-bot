@@ -22,9 +22,9 @@ SYMBOL = "PAXG-USD"
 WARMUP_HOURS = 1500  # 50-day average needs 1200 hourly candles
 ACCOUNTS = {
     "gold_safe": {"mode": "trend", "step_pct": 0.003, "tp_pct": 0.003, "stop_pct": 0.04,
-                  "max_layers": 3, "layer_frac": 0.4},
+                  "max_layers": 3, "layer_frac": 0.2},
     "gold_friend": {"mode": "sell_only", "step_pct": 0.004, "tp_pct": 0.003, "stop_pct": 9.0,
-                    "max_layers": 99, "layer_frac": 0.4},
+                    "max_layers": 99, "layer_frac": 0.2},
 }
 TITLES = {"gold_safe": "Gold: safe basket", "gold_friend": "Gold: friend's style (sell only)"}
 
