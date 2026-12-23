@@ -1,0 +1,102 @@
+{
+  "_doc": "Trend-only session scalper, modelled on the user's friend's description: read the trend, trade only with it, skip ranging markets, many quick small wins, stop for the session at +10%, avoid news. Parameters are set from that description, not fitted to results.",
+  "symbols": [
+    "EURUSD",
+    "XAUUSD"
+  ],
+  "server_offset_hours": 7,
+  "sessions": {
+    "london": [
+      "08:00",
+      "12:00"
+    ],
+    "ny": [
+      "14:00",
+      "18:00"
+    ]
+  },
+  "friday_last_session": "london",
+  "news_blackout_ny": [
+    "08:30",
+    "10:00",
+    "14:00"
+  ],
+  "news_blackout_min": 15,
+  "trend": {
+    "tf": "1h",
+    "ema_fast": 20,
+    "ema_slow": 50,
+    "adx_period": 14,
+    "adx_min": 22,
+    "_doc": "Trending = H1 EMA20 and EMA50 apart in one direction, price on that side of EMA20, ADX >= 22. Otherwise ranging: no trades this session."
+  },
+  "entry": {
+    "tf": "5min",
+    "ema": 20,
+    "rsi_period": 7,
+    "atr_period": 14,
+    "_doc": "Pullback in the trend direction: an M5 bar touches EMA20 against the trend, then closes back with the trend and RSI(7) is back past 50. Enter at the next minute's open."
+  },
+  "exit": {
+    "tp_atr": 1.0,
+    "sl_atr": 1.0,
+    "max_minutes": 60
+  },
+  "limits": {
+    "max_trades_session": 15,
+    "max_open": 1,
+    "session_profit_lock": 0.1,
+    "session_loss_stop": 0.06,
+    "daily_loss_stop": 0.1
+  },
+  "modes": {
+    "aggressive": 0.03,
+    "steady": 0.01
+  },
+  "costs": {
+    "commission_per_lot": 7.0,
+    "stop_slippage_pips": 0.3
+  },
+  "min_lot": 0.01,
+  "lot_step": 0.01,
+  "start_capital": 100,
+  "variants": {
+    "_doc": "Declared before the test. The best on the first 2 years (by profit) is then judged on the last 12 months; all are shown.",
+    "v1_tp1_sl1": {
+      "tp_atr": 1.0,
+      "sl_atr": 1.0,
+      "adx_min": 22,
+      "tf": "5min"
+    },
+    "v2_tp1.5_sl1": {
+      "tp_atr": 1.5,
+      "sl_atr": 1.0,
+      "adx_min": 22,
+      "tf": "5min"
+    },
+    "v3_tp2_sl1": {
+      "tp_atr": 2.0,
+      "sl_atr": 1.0,
+      "adx_min": 22,
+      "tf": "5min"
+    },
+    "v4_tp1_sl1_adx30": {
+      "tp_atr": 1.0,
+      "sl_atr": 1.0,
+      "adx_min": 30,
+      "tf": "5min"
+    },
+    "v5_tp1.5_sl1_m15": {
+      "tp_atr": 1.5,
+      "sl_atr": 1.0,
+      "adx_min": 22,
+      "tf": "15min"
+    },
+    "v6_tp2_sl1_m15": {
+      "tp_atr": 2.0,
+      "sl_atr": 1.0,
+      "adx_min": 22,
+      "tf": "15min"
+    }
+  }
+}

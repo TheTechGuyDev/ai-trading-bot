@@ -1,0 +1,43 @@
+name: FX trend scalper test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install pandas numpy requests pyarrow
+      - {uses: actions/cache/restore@v4, with: {path: fx/data_cache, key: none-eu1, restore-keys: fxm1-EURUSD-2023-12-01-}}
+      - {uses: actions/cache/restore@v4, with: {path: fx/data_cache, key: none-eu2, restore-keys: fxm1-EURUSD-2024-12-01-}}
+      - {uses: actions/cache/restore@v4, with: {path: fx/data_cache, key: none-eu3, restore-keys: fxm1-EURUSD-2025-12-01-}}
+      - {uses: actions/cache/restore@v4, with: {path: fx/data_cache, key: none-xa1, restore-keys: fxm1-XAUUSD-2023-12-01-}}
+      - {uses: actions/cache/restore@v4, with: {path: fx/data_cache, key: none-xa2, restore-keys: fxm1-XAUUSD-2024-12-01-}}
+      - {uses: actions/cache/restore@v4, with: {path: fx/data_cache, key: none-xa3, restore-keys: fxm1-XAUUSD-2025-12-01-}}
+      - name: Verify history is complete
+        run: |
+          python - <<'PY'
+          import sys
+          from fx.data import missing_days
+          left = {s: missing_days(s, "2023-12-01", "2026-12-19") for s in ("EURUSD", "XAUUSD")}
+          print({k: len(v) for k, v in left.items()})
+          sys.exit(1 if any(left.values()) else 0)
+          PY
+      - run: python -m fx.scalper 2023-12-01 2026-12-19 | tail -40
+      - name: Commit results
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fx/reports/scalper
+          git diff --cached --quiet || git commit -m "fx: scalper test $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4; do git pull --rebase -q && git push -q && break || sleep $((i*5)); done
