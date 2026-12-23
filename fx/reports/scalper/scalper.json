@@ -1,0 +1,668 @@
+{
+ "period": [
+  "2023-12-01",
+  "2026-12-19"
+ ],
+ "symbols": [
+  "EURUSD",
+  "XAUUSD"
+ ],
+ "unseen_from": "2025-12-19",
+ "variants": {
+  "v1_tp1_sl1": {
+   "aggressive": {
+    "first_2_years": {
+     "trades": 307,
+     "trades_per_session": 3.0,
+     "win_rate_%": 43.0,
+     "avg_win_$": 0.68,
+     "avg_loss_$": -1.05,
+     "profit_factor": 0.48,
+     "green_sessions_%": 24.5,
+     "months": 6,
+     "month_p10_%": -52.2,
+     "month_p25_%": -50.9,
+     "month_median_%": -43.1,
+     "month_p75_%": -22.6,
+     "month_p90_%": -17.6,
+     "worst_month_%": -53.4,
+     "best_month_%": -17.0,
+     "losing_months_%": 100.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -95.1,
+     "end_equity": 4.92,
+     "blown": true,
+     "by_symbol_pnl_$": {
+      "EURUSD": -38.37,
+      "XAUUSD": -56.7
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 326,
+     "trades_per_session": 3.1,
+     "win_rate_%": 42.0,
+     "avg_win_$": 1.13,
+     "avg_loss_$": -1.32,
+     "profit_factor": 0.62,
+     "green_sessions_%": 28.3,
+     "months": 7,
+     "month_p10_%": -46.7,
+     "month_p25_%": -43.9,
+     "month_median_%": -41.5,
+     "month_p75_%": -24.8,
+     "month_p90_%": -9.9,
+     "worst_month_%": -48.0,
+     "best_month_%": -7.9,
+     "losing_months_%": 100.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -95.6,
+     "end_equity": 4.82,
+     "blown": true,
+     "by_symbol_pnl_$": {
+      "EURUSD": -77.95,
+      "XAUUSD": -17.24
+     }
+    }
+   },
+   "steady": {
+    "first_2_years": {
+     "trades": 538,
+     "trades_per_session": 3.6,
+     "win_rate_%": 43.3,
+     "avg_win_$": 0.32,
+     "avg_loss_$": -0.53,
+     "profit_factor": 0.46,
+     "green_sessions_%": 25.5,
+     "months": 11,
+     "month_p10_%": -25.8,
+     "month_p25_%": -24.5,
+     "month_median_%": -15.2,
+     "month_p75_%": -12.0,
+     "month_p90_%": -6.4,
+     "worst_month_%": -34.5,
+     "best_month_%": -4.0,
+     "losing_months_%": 100.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -88.6,
+     "end_equity": 11.49,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -43.02,
+      "XAUUSD": -45.49
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 591,
+     "trades_per_session": 3.4,
+     "win_rate_%": 42.8,
+     "avg_win_$": 0.28,
+     "avg_loss_$": -0.47,
+     "profit_factor": 0.45,
+     "green_sessions_%": 32.0,
+     "months": 13,
+     "month_p10_%": -22.5,
+     "month_p25_%": -21.0,
+     "month_median_%": -15.1,
+     "month_p75_%": -5.7,
+     "month_p90_%": -4.9,
+     "worst_month_%": -27.7,
+     "best_month_%": -4.1,
+     "losing_months_%": 100.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -86.4,
+     "end_equity": 13.62,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -86.38
+     }
+    }
+   }
+  },
+  "v2_tp1.5_sl1": {
+   "aggressive": {
+    "first_2_years": {
+     "trades": 287,
+     "trades_per_session": 2.7,
+     "win_rate_%": 34.5,
+     "avg_win_$": 1.0,
+     "avg_loss_$": -1.03,
+     "profit_factor": 0.51,
+     "green_sessions_%": 30.8,
+     "months": 6,
+     "month_p10_%": -49.6,
+     "month_p25_%": -45.5,
+     "month_median_%": -42.4,
+     "month_p75_%": -29.5,
+     "month_p90_%": -24.2,
+     "worst_month_%": -53.4,
+     "best_month_%": -22.6,
+     "losing_months_%": 100.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -95.3,
+     "end_equity": 4.8,
+     "blown": true,
+     "by_symbol_pnl_$": {
+      "EURUSD": -50.82,
+      "XAUUSD": -44.38
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 289,
+     "trades_per_session": 2.6,
+     "win_rate_%": 33.6,
+     "avg_win_$": 1.3,
+     "avg_loss_$": -1.15,
+     "profit_factor": 0.57,
+     "green_sessions_%": 28.8,
+     "months": 8,
+     "month_p10_%": -52.6,
+     "month_p25_%": -38.0,
+     "month_median_%": -27.9,
+     "month_p75_%": -17.5,
+     "month_p90_%": -8.0,
+     "worst_month_%": -57.5,
+     "best_month_%": -5.7,
+     "losing_months_%": 100.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -95.2,
+     "end_equity": 4.93,
+     "blown": true,
+     "by_symbol_pnl_$": {
+      "EURUSD": -80.11,
+      "XAUUSD": -14.96
+     }
+    }
+   },
+   "steady": {
+    "first_2_years": {
+     "trades": 580,
+     "trades_per_session": 3.2,
+     "win_rate_%": 36.7,
+     "avg_win_$": 0.5,
+     "avg_loss_$": -0.53,
+     "profit_factor": 0.55,
+     "green_sessions_%": 30.2,
+     "months": 15,
+     "month_p10_%": -23.9,
+     "month_p25_%": -18.9,
+     "month_median_%": -10.2,
+     "month_p75_%": -4.0,
+     "month_p90_%": -0.8,
+     "worst_month_%": -33.3,
+     "best_month_%": 0.0,
+     "losing_months_%": 86.7,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -87.2,
+     "end_equity": 12.87,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -45.39,
+      "XAUUSD": -41.74
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 561,
+     "trades_per_session": 3.2,
+     "win_rate_%": 34.8,
+     "avg_win_$": 0.44,
+     "avg_loss_$": -0.47,
+     "profit_factor": 0.5,
+     "green_sessions_%": 30.7,
+     "months": 13,
+     "month_p10_%": -23.8,
+     "month_p25_%": -19.4,
+     "month_median_%": -10.7,
+     "month_p75_%": -9.5,
+     "month_p90_%": -6.4,
+     "worst_month_%": -27.7,
+     "best_month_%": -2.8,
+     "losing_months_%": 100.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -86.4,
+     "end_equity": 13.65,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -86.35
+     }
+    }
+   }
+  },
+  "v3_tp2_sl1": {
+   "aggressive": {
+    "first_2_years": {
+     "trades": 262,
+     "trades_per_session": 2.5,
+     "win_rate_%": 28.6,
+     "avg_win_$": 1.34,
+     "avg_loss_$": -1.05,
+     "profit_factor": 0.51,
+     "green_sessions_%": 26.7,
+     "months": 6,
+     "month_p10_%": -53.8,
+     "month_p25_%": -49.5,
+     "month_median_%": -42.4,
+     "month_p75_%": -23.3,
+     "month_p90_%": -16.8,
+     "worst_month_%": -56.1,
+     "best_month_%": -16.5,
+     "losing_months_%": 100.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -95.3,
+     "end_equity": 4.88,
+     "blown": true,
+     "by_symbol_pnl_$": {
+      "EURUSD": -34.18,
+      "XAUUSD": -60.94
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 441,
+     "trades_per_session": 2.8,
+     "win_rate_%": 31.3,
+     "avg_win_$": 2.14,
+     "avg_loss_$": -1.29,
+     "profit_factor": 0.76,
+     "green_sessions_%": 32.3,
+     "months": 10,
+     "month_p10_%": -43.1,
+     "month_p25_%": -39.4,
+     "month_median_%": -28.9,
+     "month_p75_%": -12.4,
+     "month_p90_%": -1.1,
+     "worst_month_%": -46.4,
+     "best_month_%": 13.7,
+     "losing_months_%": 90.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -96.9,
+     "end_equity": 4.75,
+     "blown": true,
+     "by_symbol_pnl_$": {
+      "EURUSD": -100.61,
+      "XAUUSD": 5.36
+     }
+    }
+   },
+   "steady": {
+    "first_2_years": {
+     "trades": 553,
+     "trades_per_session": 3.1,
+     "win_rate_%": 31.1,
+     "avg_win_$": 0.62,
+     "avg_loss_$": -0.51,
+     "profit_factor": 0.55,
+     "green_sessions_%": 31.5,
+     "months": 15,
+     "month_p10_%": -20.2,
+     "month_p25_%": -18.8,
+     "month_median_%": -13.6,
+     "month_p75_%": -4.5,
+     "month_p90_%": -0.8,
+     "worst_month_%": -30.1,
+     "best_month_%": 0.0,
+     "losing_months_%": 86.7,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -87.9,
+     "end_equity": 12.77,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -39.58,
+      "XAUUSD": -47.66
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 605,
+     "trades_per_session": 3.0,
+     "win_rate_%": 30.9,
+     "avg_win_$": 0.58,
+     "avg_loss_$": -0.47,
+     "profit_factor": 0.56,
+     "green_sessions_%": 31.7,
+     "months": 13,
+     "month_p10_%": -24.8,
+     "month_p25_%": -16.1,
+     "month_median_%": -13.8,
+     "month_p75_%": -9.2,
+     "month_p90_%": -1.3,
+     "worst_month_%": -27.5,
+     "best_month_%": 0.5,
+     "losing_months_%": 92.3,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -85.4,
+     "end_equity": 14.77,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -85.23
+     }
+    }
+   }
+  },
+  "v4_tp1_sl1_adx30": {
+   "aggressive": {
+    "first_2_years": {
+     "trades": 323,
+     "trades_per_session": 3.1,
+     "win_rate_%": 41.8,
+     "avg_win_$": 0.69,
+     "avg_loss_$": -1.0,
+     "profit_factor": 0.49,
+     "green_sessions_%": 24.3,
+     "months": 9,
+     "month_p10_%": -39.4,
+     "month_p25_%": -38.8,
+     "month_median_%": -33.7,
+     "month_p75_%": -25.7,
+     "month_p90_%": -2.4,
+     "worst_month_%": -40.9,
+     "best_month_%": 2.9,
+     "losing_months_%": 88.9,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -95.2,
+     "end_equity": 4.82,
+     "blown": true,
+     "by_symbol_pnl_$": {
+      "EURUSD": -42.89,
+      "XAUUSD": -52.29
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 391,
+     "trades_per_session": 3.2,
+     "win_rate_%": 45.3,
+     "avg_win_$": 0.74,
+     "avg_loss_$": -1.05,
+     "profit_factor": 0.58,
+     "green_sessions_%": 31.7,
+     "months": 12,
+     "month_p10_%": -37.6,
+     "month_p25_%": -30.5,
+     "month_median_%": -21.5,
+     "month_p75_%": -11.1,
+     "month_p90_%": -3.9,
+     "worst_month_%": -43.3,
+     "best_month_%": -3.2,
+     "losing_months_%": 100.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -95.4,
+     "end_equity": 4.86,
+     "blown": true,
+     "by_symbol_pnl_$": {
+      "EURUSD": -74.77,
+      "XAUUSD": -20.37
+     }
+    }
+   },
+   "steady": {
+    "first_2_years": {
+     "trades": 503,
+     "trades_per_session": 3.7,
+     "win_rate_%": 43.3,
+     "avg_win_$": 0.33,
+     "avg_loss_$": -0.55,
+     "profit_factor": 0.46,
+     "green_sessions_%": 25.0,
+     "months": 25,
+     "month_p10_%": -19.4,
+     "month_p25_%": -11.7,
+     "month_median_%": -3.8,
+     "month_p75_%": -1.1,
+     "month_p90_%": 0.0,
+     "worst_month_%": -27.3,
+     "best_month_%": 1.0,
+     "losing_months_%": 76.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -85.5,
+     "end_equity": 14.6,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -44.64,
+      "XAUUSD": -40.76
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 539,
+     "trades_per_session": 3.7,
+     "win_rate_%": 45.3,
+     "avg_win_$": 0.29,
+     "avg_loss_$": -0.49,
+     "profit_factor": 0.5,
+     "green_sessions_%": 31.0,
+     "months": 13,
+     "month_p10_%": -16.0,
+     "month_p25_%": -12.4,
+     "month_median_%": -10.4,
+     "month_p75_%": -4.4,
+     "month_p90_%": -2.3,
+     "worst_month_%": -16.4,
+     "best_month_%": -1.4,
+     "losing_months_%": 100.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -72.4,
+     "end_equity": 27.58,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -72.42
+     }
+    }
+   }
+  },
+  "v5_tp1.5_sl1_m15": {
+   "aggressive": {
+    "first_2_years": {
+     "trades": 356,
+     "trades_per_session": 1.8,
+     "win_rate_%": 36.5,
+     "avg_win_$": 1.28,
+     "avg_loss_$": -1.15,
+     "profit_factor": 0.64,
+     "green_sessions_%": 37.8,
+     "months": 25,
+     "month_p10_%": -24.7,
+     "month_p25_%": -15.2,
+     "month_median_%": -7.8,
+     "month_p75_%": 0.0,
+     "month_p90_%": 0.0,
+     "worst_month_%": -36.0,
+     "best_month_%": 9.3,
+     "losing_months_%": 68.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -94.4,
+     "end_equity": 7.05,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -51.13,
+      "XAUUSD": -41.82
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 321,
+     "trades_per_session": 1.7,
+     "win_rate_%": 36.8,
+     "avg_win_$": 1.79,
+     "avg_loss_$": -1.45,
+     "profit_factor": 0.72,
+     "green_sessions_%": 37.6,
+     "months": 13,
+     "month_p10_%": -29.6,
+     "month_p25_%": -24.0,
+     "month_median_%": -12.9,
+     "month_p75_%": -7.4,
+     "month_p90_%": 10.4,
+     "worst_month_%": -33.9,
+     "best_month_%": 26.7,
+     "losing_months_%": 84.6,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -87.9,
+     "end_equity": 16.57,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -87.97,
+      "XAUUSD": 4.54
+     }
+    }
+   },
+   "steady": {
+    "first_2_years": {
+     "trades": 416,
+     "trades_per_session": 1.8,
+     "win_rate_%": 35.8,
+     "avg_win_$": 0.62,
+     "avg_loss_$": -0.62,
+     "profit_factor": 0.56,
+     "green_sessions_%": 36.0,
+     "months": 25,
+     "month_p10_%": -9.0,
+     "month_p25_%": -7.5,
+     "month_median_%": -3.9,
+     "month_p75_%": -2.0,
+     "month_p90_%": -0.4,
+     "worst_month_%": -22.0,
+     "best_month_%": 1.2,
+     "losing_months_%": 88.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -74.4,
+     "end_equity": 26.25,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -47.94,
+      "XAUUSD": -25.81
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 318,
+     "trades_per_session": 1.7,
+     "win_rate_%": 36.2,
+     "avg_win_$": 0.68,
+     "avg_loss_$": -0.61,
+     "profit_factor": 0.63,
+     "green_sessions_%": 37.2,
+     "months": 13,
+     "month_p10_%": -10.2,
+     "month_p25_%": -7.6,
+     "month_median_%": -4.9,
+     "month_p75_%": -2.9,
+     "month_p90_%": 3.0,
+     "worst_month_%": -13.7,
+     "best_month_%": 4.3,
+     "losing_months_%": 84.6,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -49.5,
+     "end_equity": 53.71,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -46.29
+     }
+    }
+   }
+  },
+  "v6_tp2_sl1_m15": {
+   "aggressive": {
+    "first_2_years": {
+     "trades": 315,
+     "trades_per_session": 1.7,
+     "win_rate_%": 30.8,
+     "avg_win_$": 1.61,
+     "avg_loss_$": -1.14,
+     "profit_factor": 0.63,
+     "green_sessions_%": 32.1,
+     "months": 25,
+     "month_p10_%": -26.5,
+     "month_p25_%": -16.1,
+     "month_median_%": -6.0,
+     "month_p75_%": 0.0,
+     "month_p90_%": 0.0,
+     "worst_month_%": -40.9,
+     "best_month_%": 6.3,
+     "losing_months_%": 56.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -94.7,
+     "end_equity": 6.79,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -59.96,
+      "XAUUSD": -33.25
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 308,
+     "trades_per_session": 1.7,
+     "win_rate_%": 33.8,
+     "avg_win_$": 2.26,
+     "avg_loss_$": -1.56,
+     "profit_factor": 0.74,
+     "green_sessions_%": 36.2,
+     "months": 13,
+     "month_p10_%": -26.5,
+     "month_p25_%": -20.6,
+     "month_median_%": -12.3,
+     "month_p75_%": -5.4,
+     "month_p90_%": 7.6,
+     "worst_month_%": -34.8,
+     "best_month_%": 23.7,
+     "losing_months_%": 84.6,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -86.7,
+     "end_equity": 17.49,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -82.19,
+      "XAUUSD": -0.32
+     }
+    }
+   },
+   "steady": {
+    "first_2_years": {
+     "trades": 365,
+     "trades_per_session": 1.7,
+     "win_rate_%": 30.7,
+     "avg_win_$": 0.73,
+     "avg_loss_$": -0.62,
+     "profit_factor": 0.53,
+     "green_sessions_%": 32.9,
+     "months": 25,
+     "month_p10_%": -11.3,
+     "month_p25_%": -8.0,
+     "month_median_%": -4.3,
+     "month_p75_%": -1.1,
+     "month_p90_%": 0.3,
+     "worst_month_%": -25.1,
+     "best_month_%": 8.5,
+     "losing_months_%": 76.0,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -74.9,
+     "end_equity": 26.08,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -45.17,
+      "XAUUSD": -28.76
+     }
+    },
+    "last_12_months_unseen": {
+     "trades": 309,
+     "trades_per_session": 1.7,
+     "win_rate_%": 33.7,
+     "avg_win_$": 0.85,
+     "avg_loss_$": -0.63,
+     "profit_factor": 0.68,
+     "green_sessions_%": 35.5,
+     "months": 13,
+     "month_p10_%": -11.1,
+     "month_p25_%": -5.9,
+     "month_median_%": -2.7,
+     "month_p75_%": -1.7,
+     "month_p90_%": 2.9,
+     "worst_month_%": -13.2,
+     "best_month_%": 4.2,
+     "losing_months_%": 76.9,
+     "months_at_+60%_%": 0.0,
+     "max_drawdown_%": -44.1,
+     "end_equity": 58.9,
+     "blown": false,
+     "by_symbol_pnl_$": {
+      "EURUSD": -41.1
+     }
+    }
+   }
+  }
+ },
+ "picked_on_first_2_years": "v5_tp1.5_sl1_m15"
+}
