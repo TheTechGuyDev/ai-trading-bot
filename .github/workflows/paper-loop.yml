@@ -1,0 +1,52 @@
+name: Paper trade loop (every 5 min, always on)
+
+# GitHub drops many scheduled runs, so instead one job stays awake and checks the
+# market every 5 minutes for ~5h40m, then starts its own replacement. The
+# "Paper trade" workflow's 15-minute schedule acts as a watchdog that restarts
+# this loop if it ever stops. Free on public repositories.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: paper-loop
+  cancel-in-progress: false
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Trade every 5 minutes
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          end=$(( $(date +%s) + 340*60 ))
+          fails=0
+          while [ $(date +%s) -lt $end ]; do
+            git pull --rebase -q || true
+            if python -m bot.paper; then fails=0; else fails=$((fails+1)); fi
+            if [ $fails -eq 3 ]; then
+              python -c "from bot import notify; notify.send('⚠️ <b>Trading bot failed 3 checks in a row</b>\nSee $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID')" || true
+            fi
+            git add state reports
+            git diff --cached --quiet || git commit -q -m "paper: update $(date -u +%Y-%m-%dT%H:%MZ)"
+            for i in 1 2 3 4; do git pull --rebase -q && git push -q && break || sleep $((i*5)); done
+            sleep 300
+          done
+      - name: Start the next loop
+        if: always()
+        run: gh workflow run paper-loop.yml --ref main
