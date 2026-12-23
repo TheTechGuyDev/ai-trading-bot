@@ -29,7 +29,7 @@ jobs:
           import sys
           from fx.data import missing_days
           left = {s: missing_days(s, "2023-12-01", "2026-12-19") for s in ("EURUSD", "XAUUSD")}
-          print({k: len(v) for k, v in left.items()})
+          print("missing days:", left)
           sys.exit(1 if any(left.values()) else 0)
           PY
       - run: python -m fx.scalper 2023-12-01 2026-12-19 | tail -40
