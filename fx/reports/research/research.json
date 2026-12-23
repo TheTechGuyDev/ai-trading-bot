@@ -1,0 +1,139 @@
+{
+ "tested": 468,
+ "selected_on_train": 14,
+ "positive_test_among_selected": 9,
+ "positive_test_among_all": 129,
+ "train_test_rank_corr": 0.603,
+ "portfolio_train_sharpe": 2.16,
+ "portfolio_test_sharpe": 0.55,
+ "sizing": {
+  "train_worst_month_10%": {
+   "test_months": 13,
+   "test_median_month_%": 0.8,
+   "test_p10_month_%": -9.4,
+   "test_p90_month_%": 9.8,
+   "test_worst_month_%": -10.1,
+   "test_best_month_%": 22.9,
+   "test_losing_months_%": 46.2,
+   "test_months_+60%": 0,
+   "test_12m_return_%": 15.1,
+   "test_max_dd_%": -21.4,
+   "$100_after_12m": 115.09,
+   "avg_notional_leverage": 4.3
+  },
+  "train_worst_month_20%": {
+   "test_months": 13,
+   "test_median_month_%": 0.7,
+   "test_p10_month_%": -18.4,
+   "test_p90_month_%": 19.4,
+   "test_worst_month_%": -20.7,
+   "test_best_month_%": 48.8,
+   "test_losing_months_%": 46.2,
+   "test_months_+60%": 0,
+   "test_12m_return_%": 14.5,
+   "test_max_dd_%": -39.3,
+   "$100_after_12m": 114.49,
+   "avg_notional_leverage": 8.6
+  },
+  "train_worst_month_30%": {
+   "test_months": 13,
+   "test_median_month_%": -0.3,
+   "test_p10_month_%": -27.0,
+   "test_p90_month_%": 28.6,
+   "test_worst_month_%": -31.2,
+   "test_best_month_%": 77.6,
+   "test_losing_months_%": 53.8,
+   "test_months_+60%": 1,
+   "test_12m_return_%": -1.4,
+   "test_max_dd_%": -58.5,
+   "$100_after_12m": 98.63,
+   "avg_notional_leverage": 12.9
+  }
+ },
+ "selected": [
+  {
+   "key": "USDJPY|1h|macd_signal",
+   "train_sharpe": 1.61,
+   "test_sharpe": 0.02,
+   "trades_per_week": 8.8
+  },
+  {
+   "key": "XAUUSD|4h|macd_zero",
+   "train_sharpe": 1.35,
+   "test_sharpe": 0.44,
+   "trades_per_week": 0.9
+  },
+  {
+   "key": "XAUUSD|4h|ema_cross_10_30",
+   "train_sharpe": 1.31,
+   "test_sharpe": 0.35,
+   "trades_per_week": 0.9
+  },
+  {
+   "key": "USDJPY|1h|boll_break_20_2.5",
+   "train_sharpe": 1.26,
+   "test_sharpe": 0.34,
+   "trades_per_week": 2.4
+  },
+  {
+   "key": "USDJPY|1h|boll_break_20_2.0",
+   "train_sharpe": 1.2,
+   "test_sharpe": 0.58,
+   "trades_per_week": 4.1
+  },
+  {
+   "key": "XAUUSD|4h|ema_cross_50_200",
+   "train_sharpe": 0.96,
+   "test_sharpe": 1.23,
+   "trades_per_week": 0.2
+  },
+  {
+   "key": "XAGUSD|4h|ema_cross_10_30",
+   "train_sharpe": 0.96,
+   "test_sharpe": 0.53,
+   "trades_per_week": 1.0
+  },
+  {
+   "key": "XAUUSD|4h|boll_break_20_2.0",
+   "train_sharpe": 0.9,
+   "test_sharpe": -0.06,
+   "trades_per_week": 1.1
+  },
+  {
+   "key": "XAGUSD|1h|ema_cross_20_50",
+   "train_sharpe": 0.88,
+   "test_sharpe": -0.4,
+   "trades_per_week": 2.1
+  },
+  {
+   "key": "AUDUSD|4h|rsi_revert_14_30",
+   "train_sharpe": 0.87,
+   "test_sharpe": -1.48,
+   "trades_per_week": 0.5
+  },
+  {
+   "key": "AUDUSD|1h|rsi_revert_14_30",
+   "train_sharpe": 0.83,
+   "test_sharpe": -0.54,
+   "trades_per_week": 1.8
+  },
+  {
+   "key": "XAUUSD|1h|ema_cross_20_50",
+   "train_sharpe": 0.82,
+   "test_sharpe": -0.1,
+   "trades_per_week": 2.2
+  },
+  {
+   "key": "XAUUSD|1h|macd_zero",
+   "train_sharpe": 0.82,
+   "test_sharpe": 0.72,
+   "trades_per_week": 3.7
+  },
+  {
+   "key": "XAUUSD|1h|donchian_55_20",
+   "train_sharpe": 0.8,
+   "test_sharpe": 0.78,
+   "trades_per_week": 1.4
+  }
+ ]
+}
